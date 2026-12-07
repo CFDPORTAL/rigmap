@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hydrant Update · CFD Rig Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="hydrant-convert.js"></script>
+<style>
+:root{--bg:#0b0f14;--panel:#111821;--line:#243040;--ink:#e8edf2;--soft:#8a97a6;--gold:#f5c518;--red:#ff5252;--green:#2ecc71;--amber:#ffb300;--blue:#64b5f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;letter-spacing:.5px}
+h1 b{color:#e53935}
+header a{color:var(--soft);font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:20px 24px 60px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:18px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.step .n{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#111;font-weight:800;text-align:center;margin-right:6px}
+.step b{font-size:15px}
+.step p{margin:6px 0 0;color:#c6d0da;font-size:14px}
+#drop{border:2px dashed var(--line);border-radius:16px;padding:34px 20px;text-align:center;background:#0e141b;cursor:pointer;transition:.15s}
+#drop.over{border-color:var(--gold);background:#1a1a0e}
+#drop b{font-size:17px}
+#drop p{color:var(--soft);margin:6px 0 0}
+#err{display:none;margin-top:12px;background:#3a1010;border:1px solid #7a2a2a;color:#ffb4b4;border-radius:12px;padding:12px 14px}
+#out{display:none;margin-top:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card .v{font-size:26px;font-weight:800}
+.card .k{color:var(--soft);font-size:13px}
+.card.add .v{color:var(--green)} .card.rem .v{color:var(--red)} .card.chg .v{color:var(--amber)} .card.dup .v{color:var(--blue)}
+#warnBig{display:none;margin-top:14px;background:#3a2a05;border:2px solid var(--amber);border-radius:12px;padding:14px 16px}
+#warnBig label{display:flex;gap:10px;align-items:center;margin-top:8px;font-weight:700}
+#warnBig input{width:22px;height:22px}
+#map{height:420px;border-radius:14px;border:1px solid var(--line);margin-top:16px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--soft);font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid #fff}
+.dl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.dl button{height:50px;padding:0 22px;border-radius:12px;border:0;background:var(--gold);color:#111;font-weight:800;font-size:16px;cursor:pointer}
+.dl button:disabled{opacity:.35;cursor:not-allowed}
+.dl p{margin:0;color:#c6d0da;font-size:14px;flex:1;min-width:260px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+summary{padding:12px 14px;cursor:pointer;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+td button{background:#1b2633;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--soft)}
+.old{color:#ff9e9e;text-decoration:line-through} .new{color:#9effb6}
+.empty{color:var(--soft);padding:10px 14px}
+</style>
+</head>
+<body>
+<header><h1>CFD <b>RIG MAP</b> · Hydrant Update</h1><a href="./">← back to the map</a></header>
+<main>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Export from Active911</b>
+      <p>Active911 web console → <b>Map</b> → export locations as CSV. Always export <b>everything</b> (not a filtered or recent list).</p></div>
+    <div class="step"><span class="n">2</span><b>Drop the CSV below</b>
+      <p>This page compares it to the hydrants on the map right now and shows what's new, removed or changed. Nothing is sent anywhere; it all happens on this computer.</p></div>
+    <div class="step"><span class="n">3</span><b>Download and upload</b>
+      <p>Download the new <b>hydrants.json</b> and upload it to the <b>rigmap</b> folder on GitHub, replacing the old one. Devices pick it up the next time the map opens.</p></div>
+  </div>
+
+  <div id="drop" tabindex="0">
+    <b>Drop the Active911 CSV here</b>
+    <p>or click to choose the file</p>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </div>
+  <div id="err"></div>
+
+  <section id="out">
+    <div class="cards">
+      <div class="card add"><div class="v" id="cAdd">0</div><div class="k">New hydrants</div></div>
+      <div class="card rem"><div class="v" id="cRem">0</div><div class="k">Removed</div></div>
+      <div class="card chg"><div class="v" id="cChg">0</div><div class="k">Notes changed</div></div>
+      <div class="card"><div class="v" id="cSame">0</div><div class="k">Unchanged</div></div>
+      <div class="card dup"><div class="v" id="cDup">0</div><div class="k">Duplicate pins (fix in Active911)</div></div>
+      <div class="card"><div class="v" id="cTotal">0</div><div class="k">Hydrants on the map after update</div></div>
+    </div>
+
+    <div id="warnBig">
+      <b>⚠ <span id="warnTxt"></span></b>
+      <div style="margin-top:4px;color:#e8d9a8">That usually means the export was filtered or partial. Check that you exported every location from Active911 before replacing the map's file.</div>
+      <label><input type="checkbox" id="okBig"> I checked: the export is complete and these hydrants really are gone</label>
+    </div>
+
+    <div id="map"></div>
+    <div class="legend"><span><i style="background:#2ecc71"></i>New</span><span><i style="background:#ff5252"></i>Removed</span><span><i style="background:#ffb300"></i>Changed</span><span><i style="background:#64b5f6"></i>Duplicate pin</span></div>
+
+    <div class="dl">
+      <button id="dlBtn">Download hydrants.json</button>
+      <p id="dlNote">Then upload it to the <b>rigmap</b> folder on GitHub, replacing the old <b>hydrants.json</b>.</p>
+    </div>
+
+    <details open id="dAdd"><summary>New hydrants (<span></span>)</summary><div class="body"></div></details>
+    <details id="dRem"><summary>Removed (<span></span>)</summary><div class="body"></div></details>
+    <details id="dChg"><summary>Notes changed (<span></span>)</summary><div class="body"></div></details>
+    <details id="dDup"><summary>Duplicate pins: same spot entered more than once (<span></span>)</summary><div class="body"></div></details>
+    <details id="dSkip"><summary>Rows skipped (<span></span>)</summary><div class="body"></div></details>
+  </section>
+</main>
+
+<script>
+'use strict';
+const HC = window.HydrantConvert;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TYPE = { H: 'Hydrant', Y: 'Private / yard', D: 'Dry hydrant', K: 'Key box' };
+let result = null, map = null, layer = null, sourceName = '';
+
+const drop = $('drop'), file = $('file');
+drop.onclick = () => file.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') file.click(); };
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
+file.onchange = () => { if (file.files[0]) handle(file.files[0]); };
+
+function fail(msg) { $('err').style.display = 'block'; $('err').textContent = msg; $('out').style.display = 'none'; }
+
+async function handle(f) {
+  $('err').style.display = 'none';
+  sourceName = f.name;
+  let conv;
+  try { conv = HC.convert(await f.text()); } catch (e) { return fail(e.message); }
+  if (!conv.hydrants.length) return fail('No hydrants found in that file.');
+  let current = [], firstTime = false;
+  try {
+    const r = await fetch('hydrants.json', { cache: 'no-store' });
+    if (r.ok) current = HC.fromFile(await r.text()); else firstTime = true;
+  } catch (e) { firstTime = true; }
+  const d = HC.diff(current, conv.hydrants);
+  result = { conv, d, current, firstTime };
+  render();
+}
+
+function where(h) { return [h.label, h.note].filter(Boolean).map(esc).join(' · ') || '<span class="mono">(no name)</span>'; }
+function ll(h) { return `<span class="mono">${h.lat.toFixed(6)}, ${h.lon.toFixed(6)}</span>`; }
+function showBtn(h) { return `<button data-lat="${h.lat}" data-lon="${h.lon}">Show</button>`; }
+function table(rows, head) {
+  if (!rows.length) return '<div class="empty">None</div>';
+  return `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;
+}
+function fill(id, n, html) { const el = $(id); el.querySelector('summary span').textContent = n; el.querySelector('.body').innerHTML = html; }
+
+function render() {
+  const { conv, d, current, firstTime } = result;
+  $('out').style.display = 'block';
+  $('cAdd').textContent = d.added.length; $('cRem').textContent = d.removed.length;
+  $('cChg').textContent = d.changed.length; $('cSame').textContent = d.same;
+  $('cDup').textContent = conv.dupes.reduce((n, x) => n + x.extra.length, 0);
+  $('cTotal').textContent = conv.hydrants.length;
+
+  // Safety stop: a big drop usually means a partial/filtered export.
+  const big = !firstTime && current.length && (d.removed.length > Math.max(25, current.length * 0.05));
+  $('warnBig').style.display = big ? 'block' : 'none';
+  $('warnTxt').textContent = big ? `This export would remove ${d.removed.length} of ${current.length} hydrants (${Math.round(d.removed.length / current.length * 100)}%).` : '';
+  $('okBig').checked = false;
+  $('dlBtn').disabled = !!big;
+  $('okBig').onchange = () => { $('dlBtn').disabled = big && !$('okBig').checked; };
+  $('dlNote').innerHTML = firstTime
+    ? 'No hydrant file is on the map yet. Upload this one to the <b>rigmap</b> folder on GitHub.'
+    : (d.added.length + d.removed.length + d.changed.length === 0
+      ? 'No changes. The map already matches this export, so there is nothing to upload.'
+      : 'Then upload it to the <b>rigmap</b> folder on GitHub, replacing the old <b>hydrants.json</b>.');
+
+  fill('dAdd', d.added.length, table(d.added.map(h => `<tr><td>${TYPE[h.t]}</td><td>${where(h)}</td><td>${ll(h)}</td><td>${showBtn(h)}</td></tr>`), ['Type', 'Name / note', 'Location', '']));
+  fill('dRem', d.removed.length, table(d.removed.map(h => `<tr><td>${TYPE[h.t]}</td><td>${where(h)}</td><td>${ll(h)}</td><td>${showBtn(h)}</td></tr>`), ['Type', 'Name / note', 'Location', '']));
+  fill('dChg', d.changed.length, table(d.changed.map(c => `<tr><td>${c.fields.map(f => `${esc(f)}: <span class="old">${esc(c.old[f]) || '(blank)'}</span> → <span class="new">${esc(c.now[f]) || '(blank)'}</span>`).join('<br>')}</td><td>${ll(c.now)}</td><td>${showBtn(c.now)}</td></tr>`), ['What changed', 'Location', '']));
+  fill('dDup', conv.dupes.length, table(conv.dupes.map(g => `<tr><td>${g.extra.length + 1} pins</td><td>${where(g.keep)}</td><td>${ll(g.keep)}</td><td class="mono">Active911 ids: ${[g.keep, ...g.extra].map(x => esc(x.id)).join(', ')}</td><td>${showBtn(g.keep)}</td></tr>`), ['Pins', 'Kept', 'Location', 'Delete extras in Active911', '']));
+  fill('dSkip', conv.skipped.length, table(conv.skipped.map(s => `<tr><td>Row ${s.row}</td><td>${esc(s.why)}</td><td class="mono">${esc(s.id || '')}</td></tr>`), ['Row', 'Why', 'Active911 id']));
+  document.querySelectorAll('td button[data-lat]').forEach(b => b.onclick = () => {
+    map.setView([+b.dataset.lat, +b.dataset.lon], 18); $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  drawMap();
+}
+
+function drawMap() {
+  const { conv, d } = result;
+  if (!map) {
+    map = L.map('map', { zoomControl: true });
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: .85 }).addTo(map);
+  }
+  if (layer) map.removeLayer(layer);
+  layer = L.featureGroup();
+  const dot = (h, color, label) => L.circleMarker([h.lat, h.lon], { radius: 7, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 })
+    .bindPopup(`<b>${label}</b><br>${TYPE[h.t]}<br>${where(h)}`).addTo(layer);
+  d.added.forEach(h => dot(h, '#2ecc71', 'New'));
+  d.removed.forEach(h => dot(h, '#ff5252', 'Removed'));
+  d.changed.forEach(c => dot(c.now, '#ffb300', 'Changed'));
+  conv.dupes.forEach(g => dot(g.keep, '#64b5f6', `Duplicate pin (${g.extra.length + 1})`));
+  layer.addTo(map);
+  if (layer.getLayers().length) map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 17 });
+  else map.fitBounds(conv.hydrants.map(h => [h.lat, h.lon]), { padding: [20, 20] });
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+$('dlBtn').onclick = () => {
+  const { conv } = result;
+  const text = HC.toFile(conv.hydrants, { source: sourceName });
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'hydrants.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+</script>
+</body>
+</html>
