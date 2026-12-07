@@ -48,6 +48,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   font-weight:700;font-size:14px;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:6px}
 .tbtn.on{background:var(--gold);color:#111;border-color:var(--gold)}
 .tbtn svg{width:20px;height:20px}
+#btnWake.awake{color:var(--green);border-color:#1f5a3a}
+#btnWake.sleepy{color:var(--amber);border-color:var(--amber);animation:sleepy 1.4s ease-in-out infinite}
+@keyframes sleepy{50%{background:#3a2a05}}
 
 #demoBanner{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--top) + 72px);z-index:999;
   background:#ff7a00;color:#111;font-weight:800;font-size:13px;letter-spacing:.6px;padding:7px 16px;border-radius:99px;
@@ -71,6 +74,19 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
 #callBar .units{font-size:13px;color:var(--soft);margin-top:4px}
 #callBar .near{font-size:14px;margin-top:6px;color:var(--gold);font-weight:700}
 #callBar .warn{font-size:13px;color:var(--amber);margin-top:4px}
+#callBar .near{line-height:1.5}
+#callBar .near .ov{color:#c6d0da;font-weight:600}
+#newCall{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);top:calc(var(--top) + 72px);display:none;align-items:center;gap:10px;
+  background:#ff3b30;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-width:calc(100% - 24px);
+  animation:callflash 1s ease-in-out infinite}
+#newCall.show{display:flex}
+body.demo #newCall{top:calc(var(--top) + 112px)}
+#newCall .t{font-weight:900;letter-spacing:.8px;font-size:13px;white-space:nowrap}
+#newCall .w{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:380px}
+#newCall button{height:44px;border-radius:10px;font-weight:800;padding:0 14px;background:#fff;color:#c62828}
+#newCall button.x{background:rgba(0,0,0,.25);color:#fff;width:44px;padding:0}
+.inc .lbl .num{display:inline-block;background:#fff;color:#ff3b30;border-radius:5px;padding:0 5px;margin-right:5px;font-weight:900}
+.ub.disp .n::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b30;margin-right:5px;vertical-align:middle}
 #callBar .row2{display:flex;gap:8px;margin-top:10px}
 #callBar .row2 button{flex:1;height:46px;border-radius:11px;font-weight:800;font-size:15px;background:#16202b;border:1px solid var(--line)}
 #callBar .row2 button.go{background:#ff3b30;border-color:#ff3b30;color:#fff}
@@ -161,6 +177,7 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
 
 @media (max-width:700px){
   #callBar{left:calc(var(--l) + 12px);right:calc(var(--r) + 12px);width:auto}
+  #newCall .w{max-width:160px}
   #brand{display:none}
   .tbtn{min-width:48px;padding:0 10px}
   .tbtn .lbl{display:none}
@@ -182,12 +199,17 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     <span class="lbl">ALL</span></button>
   <button class="tbtn" id="btnLayer" title="Change map style"><span id="layerTxt">DARK</span></button>
+  <button class="tbtn" id="btnWake" title="Screen awake">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+    <span class="lbl" id="wakeTxt">AWAKE</span></button>
   <button class="tbtn" id="btnSettings" title="Settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
 </div>
 
 <div id="demoBanner">DEMO — NOT REAL UNIT LOCATIONS</div>
+
+<div id="newCall"><span class="t" id="ncT">NEW CALL</span><span class="w" id="ncWhat"></span><button id="ncGo">View</button><button class="x" id="ncX" aria-label="Dismiss">✕</button></div>
 
 <div id="callBar">
   <div class="ch"><span class="tag">CALL</span><span class="nav" id="callNav"><button id="callPrev">‹</button><button id="callNext">›</button></span><span class="age" id="callAge"></span></div>
@@ -224,7 +246,7 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
     </div>
     <label for="sNav">Navigate with</label>
     <select id="sNav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
-    <div class="chk"><input type="checkbox" id="sWake"><span>Keep the screen awake while the map is open</span></div>
+    <div class="chk"><input type="checkbox" id="sWake"><span>Keep the screen awake while the map is open (sun icon turns green when it's holding)</span></div>
     <div class="chk"><input type="checkbox" id="sDemo"><span>Demo mode (fake rigs, for testing)</span></div>
     <div class="btns">
       <button class="btn pri" id="sSave">Save</button>
@@ -239,7 +261,7 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v8';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -335,7 +357,9 @@ let timer = null, firstFix = true;
 let line = null, lineLabel = null;
 // Active911 calls
 let calls = [];                 // [{id, desc, address, city, cross, units, lat, lon, ageSec, receivedAt}]
-let callIdx = 0;                // which call the banner shows
+let shownCallId = null;         // which call the banner shows
+let pendingNew = [];            // calls that dropped while following another call
+const callNum = new Map(); let callCounter = 0;   // stable call numbers (1, 2, 3...) by arrival
 let followCallId = null;        // call being followed (mode 'call')
 const seenCalls = new Set(), clearedCalls = new Set(), callMarkers = {};
 const CALL_MAX_SEC = 3600;
@@ -523,21 +547,34 @@ function refInfo() {
   if (mode === 'unit' && selected && hasPos(data[selected])) return { id: selected, pos: data[selected] };
   return { id: BC, pos: data[BC] };
 }
-function closestTo(pos, excludeId) {
+// only = optional Set of unit IDs to consider (e.g. units dispatched on a call)
+function closestTo(pos, excludeId, only) {
   if (!hasPos(pos)) return null;
   let best = null;
   UNITS.forEach(u => {
-    if (u.id === excludeId || isDim(u.id)) return;
+    if (u.id === excludeId || isDim(u.id) || (only && !only.has(u.id))) return;
     const m = miles(pos, data[u.id]);
     if (!best || m < best.mi) best = { id: u.id, mi: m };
   });
   return best;
 }
+// Units named in a call's dispatch list ("BAT12, E11, MED12"), matched to map units.
+const normU = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function dispatchedSet(c) {
+  const set = new Set();
+  if (c) String(c.units || '').split(/[,;\s]+/).forEach(t => { const k = normU(t); if (unitById[k]) set.add(k); });
+  return set;
+}
 function renderStrip() {
   const ri = refInfo(), ref = ri.id, r = ri.pos;
-  const near = (mode === 'unit' || mode === 'call') ? closestTo(r, ref) : null;
+  const fc = mode === 'call' ? callById(followCallId) : null;
+  const disp = dispatchedSet(fc);
+  let near = null;
+  if (mode === 'call') near = disp.size ? closestTo(r, null, disp) : null;   // dispatched units only
+  else if (mode === 'unit') near = closestTo(r, ref);
   UNITS.forEach(u => {
     const b = document.getElementById('ub-' + u.id), d = data[u.id];
+    b.classList.toggle('disp', disp.has(u.id));
     b.classList.toggle('sel', u.id === selected || (u.id === BC && !selected && mode === 'bc'));
     b.classList.toggle('dim', isDim(u.id));
     b.classList.toggle('near', !!near && near.id === u.id);
@@ -613,14 +650,17 @@ function apply(res) {
   const now = Date.now();
   upstreamStale = !!res.stale;
   if (Array.isArray(res.calls)) {
-    const prevId = calls[callIdx] && calls[callIdx].id;
     calls = res.calls.filter(c => !clearedCalls.has(c.id))
       .map(c => ({ ...c, receivedAt: now }))
-      .sort((a, b) => (a.ageSec ?? 0) - (b.ageSec ?? 0)); // newest first
-    const fresh = calls.find(c => !seenCalls.has(c.id));
-    calls.forEach(c => seenCalls.add(c.id));
-    if (fresh) { callIdx = calls.indexOf(fresh); flashCall(); }
-    else { const i = calls.findIndex(c => c.id === prevId); callIdx = i >= 0 ? i : 0; }
+      .sort((a, b) => (b.ageSec ?? 0) - (a.ageSec ?? 0)); // oldest first, so numbers match arrival order
+    const fresh = calls.filter(c => !seenCalls.has(c.id));
+    fresh.forEach(c => { seenCalls.add(c.id); if (!callNum.has(c.id)) callNum.set(c.id, ++callCounter); });
+    if (fresh.length) {
+      if (mode === 'call' && callById(followCallId)) {
+        // Working a call: don't move anything. Flag the new one instead.
+        fresh.forEach(c => { if (!pendingNew.includes(c.id)) pendingNew.push(c.id); });
+      } else { shownCallId = fresh[fresh.length - 1].id; flashCall(); }
+    }
     if (followCallId && !callById(followCallId)) { followCallId = null; if (mode === 'call') { mode = 'bc'; camera(true); } }
   }
   (res.units || []).forEach(u => {
@@ -647,7 +687,7 @@ function syncCallMarkers() {
   Object.keys(callMarkers).forEach(id => { if (!ids.has(id)) { map.removeLayer(callMarkers[id]); delete callMarkers[id]; } });
   vis.forEach(c => {
     if (!hasPos(c)) return;
-    const html = `<div class="inc"><span class="lbl">${esc(c.desc)}</span><span class="pin"></span><span class="dot"></span></div>`;
+    const html = `<div class="inc"><span class="lbl"><span class="num">${callNum.get(c.id) || ''}</span>${esc(c.desc)}</span><span class="pin"></span><span class="dot"></span></div>`;
     let m = callMarkers[c.id];
     if (!m) {
       m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), zIndexOffset: 4000, keyboard: false });
@@ -663,19 +703,33 @@ function renderCall() {
   const bar = document.getElementById('callBar');
   const vis = visibleCalls();
   if (followCallId && !callById(followCallId)) { followCallId = null; if (mode === 'call') { mode = 'bc'; camera(true); } }
-  if (!vis.length) { bar.classList.remove('show'); syncCallMarkers(); return; }
-  if (callIdx >= vis.length) callIdx = 0;
-  const c = vis[callIdx];
+  pendingNew = pendingNew.filter(id => callById(id) && id !== shownCallId);
+  renderNewCall();
+  if (!vis.length) { bar.classList.remove('show'); callCounter = 0; callNum.clear(); syncCallMarkers(); return; }
+  if (mode === 'call' && followCallId) shownCallId = followCallId;   // banner sticks to the call being worked
+  const c = callById(shownCallId) || vis[vis.length - 1];
+  shownCallId = c.id;
+  const idx = vis.indexOf(c);
   bar.classList.add('show');
+  bar.querySelector('.tag').textContent = 'CALL ' + (callNum.get(c.id) || '');
   document.getElementById('callNav').style.display = vis.length > 1 ? 'flex' : 'none';
-  document.getElementById('callAge').textContent = (vis.length > 1 ? `${callIdx + 1} of ${vis.length} · ` : '') + fmtCallAge(callAge(c));
+  document.getElementById('callAge').textContent = (vis.length > 1 ? `${idx + 1} of ${vis.length} · ` : '') + fmtCallAge(callAge(c));
   document.getElementById('callWhat').textContent = c.desc;
   const where = [c.address || c.place, c.city].filter(Boolean).join(', ');
   document.getElementById('callWhere').textContent = (where || 'No address') + (c.cross ? ' · X: ' + c.cross : '');
   document.getElementById('callUnits').textContent = c.units ? 'Units: ' + c.units : '';
   const following = mode === 'call' && followCallId === c.id;
-  const near = hasPos(c) ? closestTo(c, null) : null;
-  document.getElementById('callNear').textContent = near ? `Closest: ${unitById[near.id].label} · ${fmtDist(near.mi)}` : '';
+  // Closest unit from dispatch's list only. A nearer rig that wasn't dispatched may be
+  // out of service or its crew may be on another rig, so it isn't counted.
+  const lines = [];
+  if (hasPos(c)) {
+    const disp = dispatchedSet(c);
+    const nd = disp.size ? closestTo(c, null, disp) : null;
+    if (nd) lines.push(`Closest dispatched: ${esc(unitById[nd.id].label)} · ${fmtDist(nd.mi)}`);
+    else if (disp.size) lines.push(`<span class="ov">Dispatched units have no current GPS</span>`);
+    else if (c.units) lines.push(`<span class="ov">No dispatched units matched the map</span>`);
+  }
+  document.getElementById('callNear').innerHTML = lines.join('<br>');
   document.getElementById('callWarn').textContent = hasPos(c) ? '' : 'No map location from dispatch';
   const fb = document.getElementById('callFollow');
   fb.disabled = !hasPos(c);
@@ -683,25 +737,52 @@ function renderCall() {
   fb.textContent = following ? 'Following' : 'Follow call';
   document.getElementById('callNavBtn').disabled = !hasPos(c) && !(c.address || c.place);
 }
+function renderNewCall() {
+  const el = document.getElementById('newCall');
+  if (!pendingNew.length) { el.classList.remove('show'); return; }
+  const c = callById(pendingNew[pendingNew.length - 1]);
+  if (!c) { el.classList.remove('show'); return; }
+  document.getElementById('ncT').textContent = 'NEW CALL ' + (callNum.get(c.id) || '');
+  const where = c.address || c.place || '';
+  document.getElementById('ncWhat').textContent = c.desc + (where ? ' · ' + where : '') + (pendingNew.length > 1 ? ` (+${pendingNew.length - 1} more)` : '');
+  el.classList.add('show');
+}
+function showCall(id) {
+  // Switch the banner to a call. If already working a call, follow the new one too.
+  const c = callById(id); if (!c) return;
+  pendingNew = pendingNew.filter(x => x !== id);
+  if (mode === 'call' && hasPos(c)) { followCall(id); }
+  else { if (mode === 'call') { followCallId = null; mode = 'bc'; } shownCallId = id; renderStrip(); renderCall(); flashCall(); }
+}
+document.getElementById('ncGo').onclick = () => { if (pendingNew.length) showCall(pendingNew[pendingNew.length - 1]); };
+document.getElementById('newCall').addEventListener('click', e => { if (e.target.id !== 'ncX' && e.target.id !== 'ncGo' && pendingNew.length) showCall(pendingNew[pendingNew.length - 1]); });
+document.getElementById('ncX').onclick = e => { e.stopPropagation(); pendingNew = []; renderNewCall(); };
 function followCall(id) {
   const c = callById(id); if (!hasPos(c)) return;
-  callIdx = Math.max(0, visibleCalls().findIndex(x => x.id === id));
+  shownCallId = id; pendingNew = pendingNew.filter(x => x !== id);
   selected = null; followCallId = id; mode = 'call';
   syncMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); camera(true);
 }
 async function clearCall(id) {
   clearedCalls.add(id);
   if (followCallId === id) { followCallId = null; mode = 'bc'; camera(true); }
-  callIdx = 0; syncCallMarkers(); renderStrip(); renderCall();
+  if (shownCallId === id) shownCallId = null;
+  pendingNew = pendingNew.filter(x => x !== id);
+  syncCallMarkers(); renderStrip(); renderCall();
   if (!settings.demo && settings.url && settings.pin) {
     try { await fetch(settings.url.replace(/\/+$/, '') + '/calls/clear?id=' + encodeURIComponent(id), { method: 'POST', headers: { 'X-CFD-PIN': settings.pin } }); }
     catch (e) { /* cleared on this device; others clear at the 1-hour mark */ }
   }
 }
-document.getElementById('callFollow').onclick = () => { const c = visibleCalls()[callIdx]; if (!c) return; if (mode === 'call' && followCallId === c.id) { followCallId = null; mode = 'bc'; renderStrip(); renderCall(); camera(true); } else followCall(c.id); };
-document.getElementById('callClear').onclick = () => { const c = visibleCalls()[callIdx]; if (c && confirmClear(c)) clearCall(c.id); };
-document.getElementById('callPrev').onclick = () => { const n = visibleCalls().length; callIdx = (callIdx - 1 + n) % n; renderCall(); };
-document.getElementById('callNext').onclick = () => { const n = visibleCalls().length; callIdx = (callIdx + 1) % n; renderCall(); };
+document.getElementById('callFollow').onclick = () => { const c = callById(shownCallId); if (!c) return; if (mode === 'call' && followCallId === c.id) { followCallId = null; mode = 'bc'; renderStrip(); renderCall(); camera(true); } else followCall(c.id); };
+document.getElementById('callClear').onclick = () => { const c = callById(shownCallId); if (c && confirmClear(c)) clearCall(c.id); };
+function stepCall(dir) {
+  const vis = visibleCalls(); if (vis.length < 2) return;
+  const i = Math.max(0, vis.findIndex(c => c.id === shownCallId));
+  showCall(vis[(i + dir + vis.length) % vis.length].id);
+}
+document.getElementById('callPrev').onclick = () => stepCall(-1);
+document.getElementById('callNext').onclick = () => stepCall(1);
 // Hand the route to the device's maps app: live traffic, voice turn-by-turn.
 // Uses each app's own link (maps://, comgooglemaps://, waze://) where possible so the OS opens
 // the app directly and this map never navigates away. A web link left the installed app blank.
@@ -734,7 +815,7 @@ function openNav(url) {
   }
 }
 document.getElementById('callNavBtn').onclick = () => {
-  const c = visibleCalls()[callIdx]; if (!c) return;
+  const c = callById(shownCallId); if (!c) return;
   openNav(navUrl(c));
 };
 // Safety net: if anything ever leaves the app on a blank page, coming back reloads the map.
@@ -799,7 +880,9 @@ function demoStep() {
       ageSec: v.stale ? 420 + elapsed : 2 + Math.round(Math.random() * 6),
     })),
     calls: [{ id: 'DEMO-' + demo.started, desc: 'STRUCTURE FIRE (DEMO)', address: '6600 Demo Rd', city: 'Caledonia',
-      cross: '5 Mile Rd', units: 'BAT12 Q10 E11 E32 MED20', lat: DEMO_SCENE.lat, lon: DEMO_SCENE.lon, ageSec: Math.round(elapsed) }],
+      cross: '5 Mile Rd', units: 'BAT12, Q10, E11, E32, MED20', lat: DEMO_SCENE.lat, lon: DEMO_SCENE.lon, ageSec: Math.round(elapsed) }]
+      .concat(elapsed > 40 ? [{ id: 'DEMO2-' + demo.started, desc: 'FALL (DEMO)', address: '4800 Demo Ct', city: 'Caledonia',
+      units: 'MED22', lat: 42.7965, lon: -87.8215, ageSec: Math.round(elapsed - 40) }] : []),
   };
 }
 
@@ -822,15 +905,57 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- keep screen awake ---------------- */
-let wakeLock = null;
+// Two layers, because iPads are picky:
+//  1. Screen Wake Lock: the official way. iPads only grant it after a tap, and older
+//     iOS versions ignore it in home-screen apps entirely.
+//  2. Backup: a tiny silent looping video. A playing video keeps any iPad awake.
+// Both are retried on every tap and every time the app comes back to the front.
+const KEEPAWAKE_MP4 = 'data:video/mp4;base64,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';
+let wakeLock = null, wakeVideo = null;
+function lockOn() { return !!(wakeLock && !wakeLock.released); }
+function videoOn() { return !!(wakeVideo && !wakeVideo.paused); }
 async function wake() {
+  if (!settings.wake || document.hidden) { paintWake(); return; }
   try {
-    if (!settings.wake || !('wakeLock' in navigator) || document.hidden) return;
-    if (wakeLock && !wakeLock.released) return;
-    wakeLock = await navigator.wakeLock.request('screen');
-  } catch (e) { /* not supported or refused; fine */ }
+    if ('wakeLock' in navigator && !lockOn()) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', paintWake);
+    }
+  } catch (e) { /* refused until a tap, or unsupported */ }
+  // iPads (and any device where the lock didn't take) also run the video backup.
+  if (IS_IOS || !lockOn()) {
+    try {
+      if (!wakeVideo) {
+        wakeVideo = document.createElement('video');
+        wakeVideo.setAttribute('playsinline', ''); wakeVideo.setAttribute('muted', '');
+        wakeVideo.muted = true; wakeVideo.loop = true; wakeVideo.src = KEEPAWAKE_MP4;
+        wakeVideo.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1';
+        wakeVideo.addEventListener('pause', paintWake); wakeVideo.addEventListener('playing', paintWake);
+        document.body.appendChild(wakeVideo);
+      }
+      if (wakeVideo.paused) await wakeVideo.play();
+    } catch (e) { /* needs a tap first; the next tap retries */ }
+  }
+  paintWake();
 }
-function unwake() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+function unwake() {
+  try { if (wakeLock) wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+  try { if (wakeVideo) wakeVideo.pause(); } catch (e) {}
+  paintWake();
+}
+function paintWake() {
+  const b = document.getElementById('btnWake'), t = document.getElementById('wakeTxt');
+  if (!b) return;
+  const on = settings.wake && (lockOn() || videoOn());
+  b.classList.toggle('awake', on); b.classList.toggle('sleepy', settings.wake && !on);
+  b.style.display = settings.wake ? '' : 'none';
+  t.textContent = on ? 'AWAKE' : 'TAP MAP';
+  b.title = on ? 'Screen will stay on' : 'Screen may sleep: tap anywhere on the map to keep it on';
+}
+// Every tap is a chance to (re)grab the lock and start the backup.
+document.addEventListener('pointerdown', () => { if (settings.wake && !(lockOn() && (!IS_IOS || videoOn()))) wake(); }, { capture: true, passive: true });
+document.addEventListener('touchend', () => { if (settings.wake && !videoOn() && IS_IOS) wake(); }, { capture: true, passive: true });
 
 /* ---------------- settings panel ---------------- */
 const $ = id => document.getElementById(id);
@@ -851,6 +976,7 @@ function readForm() {
 }
 function out(t) { const o = $('testOut'); o.style.display = 'block'; o.textContent = t; }
 $('btnSettings').onclick = openSettings;
+$('btnWake').onclick = () => wake();
 $('sCancel').onclick = () => $('settings').classList.remove('show');
 $('settings').addEventListener('click', e => { if (e.target.id === 'settings') $('settings').classList.remove('show'); });
 $('sSave').onclick = () => {
