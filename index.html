@@ -190,7 +190,7 @@ body.demo #demoBanner{display:block}
 
 <script>
 'use strict';
-const APP_VERSION = 'v2';
+const APP_VERSION = 'v3';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -224,7 +224,7 @@ const TYPE = {
 const unitById = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
 /* ---------------- settings (saved on this device) ---------------- */
-const DEFAULTS = { url: '', pin: '', demo: true, interval: 10, staleSec: 120, wake: true, layer: 'dark' };
+const DEFAULTS = { url: '', pin: '', demo: true, interval: 5, staleSec: 120, wake: true, layer: 'dark' };
 let settings = { ...DEFAULTS };
 let memStore = {};
 function loadSettings() {
