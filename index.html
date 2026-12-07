@@ -239,7 +239,7 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v5';
+const APP_VERSION = 'v6';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -702,19 +702,43 @@ document.getElementById('callFollow').onclick = () => { const c = visibleCalls()
 document.getElementById('callClear').onclick = () => { const c = visibleCalls()[callIdx]; if (c && confirmClear(c)) clearCall(c.id); };
 document.getElementById('callPrev').onclick = () => { const n = visibleCalls().length; callIdx = (callIdx - 1 + n) % n; renderCall(); };
 document.getElementById('callNext').onclick = () => { const n = visibleCalls().length; callIdx = (callIdx + 1) % n; renderCall(); };
-// Hand the route to the phone/iPad's maps app: live traffic, voice turn-by-turn.
+// Hand the route to the device's maps app: live traffic, voice turn-by-turn.
+// Uses each app's own link (maps://, comgooglemaps://, waze://) where possible so the OS opens
+// the app directly and this map never navigates away. A web link left the installed app blank.
+const IS_APPLE = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '') || /Macintosh|iPhone|iPad/.test(navigator.userAgent);
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function navUrl(c) {
   const ll = hasPos(c) ? `${c.lat},${c.lon}` : null;
   const addr = [c.address || c.place, c.city, 'WI'].filter(Boolean).join(', ');
   const dest = encodeURIComponent(ll || addr);
-  if (settings.navApp === 'google') return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
-  if (settings.navApp === 'waze') return ll ? `https://waze.com/ul?ll=${ll}&navigate=yes` : `https://waze.com/ul?q=${dest}&navigate=yes`;
-  return `https://maps.apple.com/?daddr=${dest}&dirflg=d`;
+  const app = settings.navApp || 'apple';
+  if (app === 'google') return IS_IOS ? `comgooglemaps://?daddr=${dest}&directionsmode=driving`
+    : `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+  if (app === 'waze') return IS_IOS ? (ll ? `waze://?ll=${ll}&navigate=yes` : `waze://?q=${dest}&navigate=yes`)
+    : (ll ? `https://waze.com/ul?ll=${ll}&navigate=yes` : `https://waze.com/ul?q=${dest}&navigate=yes`);
+  return IS_APPLE ? `maps://?daddr=${dest}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+}
+function openNav(url) {
+  if (/^https?:/.test(url)) {
+    // Web route (non-Apple device): open in the browser, never in this window.
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+  } else {
+    // App link: the OS opens Maps/Google Maps/Waze; this page stays put.
+    const f = document.createElement('iframe');
+    f.style.display = 'none'; f.src = url;
+    document.body.appendChild(f); setTimeout(() => f.remove(), 2000);
+    // iOS ignores app links from hidden frames; fall back to a direct hand-off there.
+    if (IS_IOS) setTimeout(() => { if (!document.hidden) location.href = url; }, 300);
+  }
 }
 document.getElementById('callNavBtn').onclick = () => {
   const c = visibleCalls()[callIdx]; if (!c) return;
-  window.open(navUrl(c), '_blank');
+  openNav(navUrl(c));
 };
+// Safety net: if anything ever leaves the app on a blank page, coming back reloads the map.
+window.addEventListener('pageshow', e => { if (e.persisted) tick(); });
 // Two-tap clear so a gloved bump doesn't wipe a call off every iPad.
 let clearArmed = null;
 function confirmClear(c) {
