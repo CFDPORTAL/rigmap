@@ -67,6 +67,9 @@ body.demo #demoBanner{display:block}
 #card .dist small{font-size:13px;font-weight:600;color:var(--soft);display:block;margin-top:2px}
 #card .meta{margin-top:10px;font-size:14px;color:#c6d0da;line-height:1.55}
 #card .meta .stale{color:var(--amber);font-weight:700}
+#card .seg{display:flex;gap:6px;margin-top:12px;background:#0b1016;border:1px solid var(--line);border-radius:12px;padding:4px}
+#card .seg button{flex:1;height:44px;border-radius:9px;font-weight:700;font-size:14px;color:var(--soft)}
+#card .seg button.on{background:var(--gold);color:#111}
 
 /* ---- unit strip ---- */
 #units{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
@@ -79,6 +82,8 @@ body.demo #demoBanner{display:block}
 .ub .s{font-size:12px;color:var(--soft);margin-top:2px;white-space:nowrap}
 .ub .bar{position:absolute;left:8px;right:8px;top:5px;height:3px;border-radius:2px}
 .ub.sel{border-color:#fff;background:#223041}
+.ub.near{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.ub.near .s{color:var(--gold);font-weight:700}
 .ub.dim{opacity:.45}
 .ub.dim .bar{background:var(--gray)!important}
 
@@ -157,6 +162,7 @@ body.demo #demoBanner{display:block}
   <div class="hd"><span class="tag" id="cTag"></span><span class="kind" id="cKind"></span><button class="x" id="cClose" aria-label="Close">✕</button></div>
   <div class="dist" id="cDist"></div>
   <div class="meta" id="cMeta"></div>
+  <div class="seg"><button id="cPair">BAT 12 + rig</button><button id="cFollow">Follow rig</button></div>
 </div>
 
 <div id="units"></div>
@@ -190,7 +196,7 @@ body.demo #demoBanner{display:block}
 
 <script>
 'use strict';
-const APP_VERSION = 'v3';
+const APP_VERSION = 'v4';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -224,7 +230,7 @@ const TYPE = {
 const unitById = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
 /* ---------------- settings (saved on this device) ---------------- */
-const DEFAULTS = { url: '', pin: '', demo: true, interval: 5, staleSec: 120, wake: true, layer: 'dark' };
+const DEFAULTS = { url: '', pin: '', demo: true, tapMode: 'pair', interval: 5, staleSec: 120, wake: true, layer: 'dark' };
 let settings = { ...DEFAULTS };
 let memStore = {};
 function loadSettings() {
@@ -279,7 +285,8 @@ STATIONS.forEach(s => {
 const data = {};      // unitId -> {lat, lon, ageSec, receivedAt, online, address, speed}
 const markers = {};   // unitId -> L.marker
 let selected = null;  // unitId or null
-let mode = 'bc';      // 'bc' | 'pair' | 'all' | 'free'
+let mode = 'bc';      // 'bc' (follow BAT12) | 'pair' (BAT12 + rig) | 'unit' (follow rig) | 'all' | 'free'
+const FOLLOW_ZOOM = 13; // zoomed out enough to see who's converging on the followed rig
 let lastOk = 0, lastErr = '', upstreamStale = false;
 let timer = null, firstFix = true;
 let line = null, lineLabel = null;
@@ -394,10 +401,14 @@ function camera(force) {
   const bc = data[BC];
   const opts = { animate: true, duration: .8 };
   moving = true;
-  if (mode === 'bc') {
-    if (hasPos(bc)) {
-      if (firstFix || force) { map.setView([bc.lat, bc.lon], Math.max(map.getZoom(), 14), opts); firstFix = false; }
-      else map.panTo([bc.lat, bc.lon], opts);
+  if (mode === 'bc' || mode === 'unit') {
+    // Keep the followed rig centered. Pinch-zoom is kept; only dragging the map breaks follow.
+    const tgt = mode === 'bc' ? bc : data[selected];
+    if (hasPos(tgt)) {
+      if (firstFix || force) {
+        const z = mode === 'unit' ? FOLLOW_ZOOM : Math.max(map.getZoom(), 14);
+        map.setView([tgt.lat, tgt.lon], z, opts); firstFix = false;
+      } else map.panTo([tgt.lat, tgt.lon], opts);
     }
   } else if (mode === 'pair') {
     const s = data[selected];
@@ -412,11 +423,13 @@ function camera(force) {
   paintModeButtons();
 }
 function goFree() { if (mode !== 'free') { mode = 'free'; paintModeButtons(); } }
-map.on('dragstart', goFree);
+map.on('dragstart', goFree); // panning always stops auto-camera
+// Zooming by hand stops the fitted views (BAT12+rig, ALL); follow views keep following at your zoom.
+const zoomBreak = () => { if (mode === 'pair' || mode === 'all') goFree(); };
 const mapEl = document.getElementById('map');
-mapEl.addEventListener('touchstart', e => { if (e.touches.length > 1) goFree(); }, { passive: true });
-mapEl.addEventListener('wheel', goFree, { passive: true });
-map.on('dblclick', goFree);
+mapEl.addEventListener('touchstart', e => { if (e.touches.length > 1) zoomBreak(); }, { passive: true });
+mapEl.addEventListener('wheel', zoomBreak, { passive: true });
+map.on('dblclick', zoomBreak);
 
 function paintModeButtons() {
   document.getElementById('btnBC').classList.toggle('on', mode === 'bc');
@@ -426,10 +439,16 @@ function paintModeButtons() {
 /* ---------------- selection ---------------- */
 function select(id) {
   if (id === BC || id === selected) { selected = null; mode = 'bc'; }
-  else { selected = id; mode = 'pair'; }
+  else { selected = id; mode = settings.tapMode === 'follow' ? 'unit' : 'pair'; }
   syncMarkers(); drawLine(); renderStrip(); renderCard(); camera(true);
 }
 document.getElementById('cClose').onclick = () => select(selected);
+function setTapMode(m) {
+  settings.tapMode = m; saveSettings();
+  if (selected) { mode = m === 'follow' ? 'unit' : 'pair'; syncMarkers(); drawLine(); renderStrip(); renderCard(); camera(true); }
+}
+document.getElementById('cPair').onclick = () => setTapMode('pair');
+document.getElementById('cFollow').onclick = () => setTapMode('follow');
 document.getElementById('btnBC').onclick = () => { selected = null; mode = 'bc'; syncMarkers(); drawLine(); renderStrip(); renderCard(); camera(true); };
 document.getElementById('btnAll').onclick = () => { mode = 'all'; camera(true); };
 document.getElementById('btnLayer').onclick = () => setLayer(LAYER_ORDER[(LAYER_ORDER.indexOf(activeLayer) + 1) % LAYER_ORDER.length]);
@@ -443,18 +462,31 @@ UNITS.forEach(u => {
   b.onclick = () => select(u.id);
   strip.appendChild(b);
 });
+// Distances in the strip are measured from the rig being followed (BAT 12 by default).
+function refId() { return mode === 'unit' && selected && hasPos(data[selected]) ? selected : BC; }
+function closestTo(ref) {
+  const r = data[ref]; if (!hasPos(r)) return null;
+  let best = null;
+  UNITS.forEach(u => {
+    if (u.id === ref || isDim(u.id)) return;
+    const m = miles(r, data[u.id]);
+    if (!best || m < best.mi) best = { id: u.id, mi: m };
+  });
+  return best;
+}
 function renderStrip() {
-  const bc = data[BC];
+  const ref = refId(), r = data[ref], near = mode === 'unit' ? closestTo(ref) : null;
   UNITS.forEach(u => {
     const b = document.getElementById('ub-' + u.id), d = data[u.id];
-    b.classList.toggle('sel', u.id === selected || (u.id === BC && mode === 'bc' && !selected));
+    b.classList.toggle('sel', u.id === selected || (u.id === BC && !selected && mode === 'bc'));
     b.classList.toggle('dim', isDim(u.id));
+    b.classList.toggle('near', !!near && near.id === u.id);
     let s;
     if (!hasPos(d)) s = 'no GPS';
-    else if (u.id === BC) s = d.online === false ? 'offline' : (isDim(u.id) ? fmtAge(ageOf(d)).replace(' ago', '') : 'command');
+    else if (u.id === ref) s = d.online === false ? 'offline' : (u.id === BC ? 'command' : 'following');
     else if (d.online === false) s = 'offline';
-    else if (!hasPos(bc)) s = 'BC no GPS';
-    else s = fmtDist(miles(bc, d));
+    else if (!hasPos(r)) s = ref === BC ? 'BC no GPS' : '—';
+    else s = fmtDist(miles(r, d));
     b.querySelector('.s').textContent = s;
   });
 }
@@ -476,8 +508,16 @@ function renderCard() {
     if (d.online === false) lines.push('<span class="stale">Router offline</span>');
     if (typeof d.speed === 'number') lines.push(`Speed: ${Math.round(d.speed)} ${esc(d.speedUnit || 'mph')}`);
     if (d.address) lines.push(esc(d.address));
+    if (mode === 'unit') {
+      const near = closestTo(selected);
+      if (near) lines.push(`Closest to ${esc(u.label)}: <b>${esc(unitById[near.id].label)}</b> · ${fmtDist(near.mi)}`);
+      lines.push(`<span style="color:var(--soft)">Unit strip shows distance to ${esc(u.label)}</span>`);
+    }
   }
   document.getElementById('cMeta').innerHTML = lines.join('<br>');
+  document.getElementById('cPair').classList.toggle('on', settings.tapMode !== 'follow');
+  document.getElementById('cFollow').classList.toggle('on', settings.tapMode === 'follow');
+  document.getElementById('cFollow').textContent = 'Follow ' + u.label;
   card.classList.add('show');
 }
 function renderStatus() {

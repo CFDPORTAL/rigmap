@@ -2,7 +2,7 @@
 // Caches only the app shell so the app opens fast. Live positions and map
 // tiles always come from the network. Only touches caches named cfd-rigmap-*,
 // so other apps hosted on the same site keep their offline caches.
-const VERSION = 'cfd-rigmap-v3';
+const VERSION = 'cfd-rigmap-v4';
 const SHELL = [
   './',
   './index.html',
