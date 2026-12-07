@@ -54,6 +54,36 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   box-shadow:0 4px 14px rgba(0,0,0,.5);display:none;white-space:nowrap}
 body.demo #demoBanner{display:block}
 
+/* ---- active call (Active911) ---- */
+#callBar{position:fixed;z-index:999;right:calc(var(--r) + 12px);top:calc(var(--top) + 72px);width:360px;max-width:calc(100% - 24px);
+  background:var(--panel);border:2px solid #ff3b30;border-radius:16px;padding:12px 14px;display:none;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+#callBar.show{display:block}
+body.demo #callBar{top:calc(var(--top) + 112px)}
+#callBar.flash{animation:callflash 1s ease-in-out 6}
+@keyframes callflash{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.0)}50%{box-shadow:0 0 0 10px rgba(255,59,48,.45)}}
+#callBar .ch{display:flex;align-items:center;gap:8px}
+#callBar .tag{background:#ff3b30;color:#fff;font-weight:800;font-size:12px;letter-spacing:.8px;padding:3px 8px;border-radius:6px}
+#callBar .age{color:var(--soft);font-size:13px;margin-left:auto;white-space:nowrap}
+#callBar .nav{display:flex;gap:4px}
+#callBar .nav button{width:36px;height:32px;border-radius:8px;background:#16202b;font-weight:800}
+#callBar .what{font-size:20px;font-weight:800;margin:8px 0 2px;line-height:1.2}
+#callBar .where{font-size:15px;color:#dbe3ea;line-height:1.35}
+#callBar .units{font-size:13px;color:var(--soft);margin-top:4px}
+#callBar .near{font-size:14px;margin-top:6px;color:var(--gold);font-weight:700}
+#callBar .warn{font-size:13px;color:var(--amber);margin-top:4px}
+#callBar .row2{display:flex;gap:8px;margin-top:10px}
+#callBar .row2 button{flex:1;height:46px;border-radius:11px;font-weight:800;font-size:15px;background:#16202b;border:1px solid var(--line)}
+#callBar .row2 button.go{background:#ff3b30;border-color:#ff3b30;color:#fff}
+#callBar .row2 button.go.on{background:var(--gold);border-color:var(--gold);color:#111}
+#callBar .row2 button:disabled{opacity:.4}
+#callBar .row2 button.nav2{background:#1e88e5;border-color:#1e88e5;color:#fff}
+.inc{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto}
+.inc .lbl{background:#ff3b30;color:#fff;font-weight:800;font-size:12px;padding:3px 8px;border-radius:7px;white-space:nowrap;max-width:200px;
+  overflow:hidden;text-overflow:ellipsis;border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.inc .pin{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ff3b30;margin-top:-1px}
+.inc .dot{width:14px;height:14px;border-radius:50%;background:#ff3b30;border:3px solid #fff;margin-top:-4px;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:incp 1.6s infinite}
+@keyframes incp{0%{box-shadow:0 0 0 0 rgba(255,59,48,.7)}100%{box-shadow:0 0 0 18px rgba(255,59,48,0)}}
+
 /* ---- selected-unit card ---- */
 #card{position:fixed;z-index:999;left:calc(var(--l) + 12px);top:calc(var(--top) + 118px);width:300px;max-width:calc(100% - 24px);
   background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:none;
@@ -130,6 +160,7 @@ body.demo #demoBanner{display:block}
 #ver{color:var(--soft);font-size:12px;margin-top:14px}
 
 @media (max-width:700px){
+  #callBar{left:calc(var(--l) + 12px);right:calc(var(--r) + 12px);width:auto}
   #brand{display:none}
   .tbtn{min-width:48px;padding:0 10px}
   .tbtn .lbl{display:none}
@@ -158,6 +189,16 @@ body.demo #demoBanner{display:block}
 
 <div id="demoBanner">DEMO — NOT REAL UNIT LOCATIONS</div>
 
+<div id="callBar">
+  <div class="ch"><span class="tag">CALL</span><span class="nav" id="callNav"><button id="callPrev">‹</button><button id="callNext">›</button></span><span class="age" id="callAge"></span></div>
+  <div class="what" id="callWhat"></div>
+  <div class="where" id="callWhere"></div>
+  <div class="units" id="callUnits"></div>
+  <div class="near" id="callNear"></div>
+  <div class="warn" id="callWarn"></div>
+  <div class="row2"><button class="go" id="callFollow">Follow call</button><button class="nav2" id="callNavBtn">➤ Navigate</button><button id="callClear">✕ Clear</button></div>
+</div>
+
 <div id="card">
   <div class="hd"><span class="tag" id="cTag"></span><span class="kind" id="cKind"></span><button class="x" id="cClose" aria-label="Close">✕</button></div>
   <div class="dist" id="cDist"></div>
@@ -181,6 +222,8 @@ body.demo #demoBanner{display:block}
       <div><label for="sStale">Gray out after</label>
         <select id="sStale"><option value="60">1 min no GPS</option><option value="120">2 min no GPS</option><option value="300">5 min no GPS</option></select></div>
     </div>
+    <label for="sNav">Navigate with</label>
+    <select id="sNav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
     <div class="chk"><input type="checkbox" id="sWake"><span>Keep the screen awake while the map is open</span></div>
     <div class="chk"><input type="checkbox" id="sDemo"><span>Demo mode (fake rigs, for testing)</span></div>
     <div class="btns">
@@ -196,7 +239,7 @@ body.demo #demoBanner{display:block}
 
 <script>
 'use strict';
-const APP_VERSION = 'v4';
+const APP_VERSION = 'v5';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -230,7 +273,7 @@ const TYPE = {
 const unitById = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
 /* ---------------- settings (saved on this device) ---------------- */
-const DEFAULTS = { url: '', pin: '', demo: true, tapMode: 'pair', interval: 5, staleSec: 120, wake: true, layer: 'dark' };
+const DEFAULTS = { url: '', pin: '', demo: true, tapMode: 'pair', navApp: 'apple', interval: 5, staleSec: 120, wake: true, layer: 'dark' };
 let settings = { ...DEFAULTS };
 let memStore = {};
 function loadSettings() {
@@ -290,6 +333,12 @@ const FOLLOW_ZOOM = 13; // zoomed out enough to see who's converging on the foll
 let lastOk = 0, lastErr = '', upstreamStale = false;
 let timer = null, firstFix = true;
 let line = null, lineLabel = null;
+// Active911 calls
+let calls = [];                 // [{id, desc, address, city, cross, units, lat, lon, ageSec, receivedAt}]
+let callIdx = 0;                // which call the banner shows
+let followCallId = null;        // call being followed (mode 'call')
+const seenCalls = new Set(), clearedCalls = new Set(), callMarkers = {};
+const CALL_MAX_SEC = 3600;
 
 /* ---------------- helpers ---------------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -395,7 +444,9 @@ function pad() {
   const wide = window.innerWidth > 700;
   const left = card.classList.contains('show') && wide ? card.offsetWidth + 50 : 50;
   const extraTop = card.classList.contains('show') && !wide ? card.offsetHeight + 10 : 0;
-  return { paddingTopLeft: [left, top + extraTop], paddingBottomRight: [50, bottom] };
+  const cb = document.getElementById('callBar');
+  const right = cb.classList.contains('show') && wide ? cb.offsetWidth + 40 : 50;
+  return { paddingTopLeft: [left, top + extraTop], paddingBottomRight: [right, bottom] };
 }
 function camera(force) {
   const bc = data[BC];
@@ -415,8 +466,11 @@ function camera(force) {
     const pts = [s, bc].filter(hasPos).map(d => [d.lat, d.lon]);
     if (pts.length === 1) map.setView(pts[0], Math.max(map.getZoom(), 15), opts);
     else if (pts.length === 2) map.fitBounds(pts, { ...pad(), maxZoom: 16, ...opts });
+  } else if (mode === 'call') {
+    const c = callById(followCallId);
+    if (hasPos(c) && force) map.setView([c.lat, c.lon], FOLLOW_ZOOM, opts);
   } else if (mode === 'all') {
-    const pts = UNITS.map(u => data[u.id]).filter(hasPos).map(d => [d.lat, d.lon]);
+    const pts = [...UNITS.map(u => data[u.id]), ...visibleCalls()].filter(hasPos).map(d => [d.lat, d.lon]);
     if (pts.length) map.fitBounds(pts, { ...pad(), maxZoom: 15, ...opts });
   }
   setTimeout(() => { moving = false; }, 900);
@@ -438,6 +492,7 @@ function paintModeButtons() {
 
 /* ---------------- selection ---------------- */
 function select(id) {
+  followCallId = null;
   if (id === BC || id === selected) { selected = null; mode = 'bc'; }
   else { selected = id; mode = settings.tapMode === 'follow' ? 'unit' : 'pair'; }
   syncMarkers(); drawLine(); renderStrip(); renderCard(); camera(true);
@@ -449,7 +504,7 @@ function setTapMode(m) {
 }
 document.getElementById('cPair').onclick = () => setTapMode('pair');
 document.getElementById('cFollow').onclick = () => setTapMode('follow');
-document.getElementById('btnBC').onclick = () => { selected = null; mode = 'bc'; syncMarkers(); drawLine(); renderStrip(); renderCard(); camera(true); };
+document.getElementById('btnBC').onclick = () => { selected = null; followCallId = null; mode = 'bc'; syncMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); camera(true); };
 document.getElementById('btnAll').onclick = () => { mode = 'all'; camera(true); };
 document.getElementById('btnLayer').onclick = () => setLayer(LAYER_ORDER[(LAYER_ORDER.indexOf(activeLayer) + 1) % LAYER_ORDER.length]);
 
@@ -462,20 +517,25 @@ UNITS.forEach(u => {
   b.onclick = () => select(u.id);
   strip.appendChild(b);
 });
-// Distances in the strip are measured from the rig being followed (BAT 12 by default).
-function refId() { return mode === 'unit' && selected && hasPos(data[selected]) ? selected : BC; }
-function closestTo(ref) {
-  const r = data[ref]; if (!hasPos(r)) return null;
+// Distances in the strip are measured from what's being followed: BAT 12, a rig, or a call.
+function refInfo() {
+  if (mode === 'call') { const c = callById(followCallId); if (hasPos(c)) return { id: null, pos: c }; }
+  if (mode === 'unit' && selected && hasPos(data[selected])) return { id: selected, pos: data[selected] };
+  return { id: BC, pos: data[BC] };
+}
+function closestTo(pos, excludeId) {
+  if (!hasPos(pos)) return null;
   let best = null;
   UNITS.forEach(u => {
-    if (u.id === ref || isDim(u.id)) return;
-    const m = miles(r, data[u.id]);
+    if (u.id === excludeId || isDim(u.id)) return;
+    const m = miles(pos, data[u.id]);
     if (!best || m < best.mi) best = { id: u.id, mi: m };
   });
   return best;
 }
 function renderStrip() {
-  const ref = refId(), r = data[ref], near = mode === 'unit' ? closestTo(ref) : null;
+  const ri = refInfo(), ref = ri.id, r = ri.pos;
+  const near = (mode === 'unit' || mode === 'call') ? closestTo(r, ref) : null;
   UNITS.forEach(u => {
     const b = document.getElementById('ub-' + u.id), d = data[u.id];
     b.classList.toggle('sel', u.id === selected || (u.id === BC && !selected && mode === 'bc'));
@@ -509,7 +569,7 @@ function renderCard() {
     if (typeof d.speed === 'number') lines.push(`Speed: ${Math.round(d.speed)} ${esc(d.speedUnit || 'mph')}`);
     if (d.address) lines.push(esc(d.address));
     if (mode === 'unit') {
-      const near = closestTo(selected);
+      const near = closestTo(data[selected], selected);
       if (near) lines.push(`Closest to ${esc(u.label)}: <b>${esc(unitById[near.id].label)}</b> · ${fmtDist(near.mi)}`);
       lines.push(`<span style="color:var(--soft)">Unit strip shows distance to ${esc(u.label)}</span>`);
     }
@@ -531,7 +591,7 @@ function renderStatus() {
   else if (since < 90) { el.classList.add('warn'); txt.textContent = 'DELAYED · ' + Math.round(since) + 's'; }
   else { el.classList.add('bad'); txt.textContent = lastOk ? 'NO DATA · ' + Math.round(since / 60) + 'm' : 'Connecting…'; }
 }
-setInterval(() => { renderStatus(); renderStrip(); if (selected) renderCard(); syncMarkers(); }, 1000);
+setInterval(() => { renderStatus(); renderStrip(); if (selected) renderCard(); syncMarkers(); renderCall(); }, 1000);
 
 /* ---------------- data: live ---------------- */
 async function fetchJSON(path) {
@@ -552,6 +612,17 @@ async function fetchJSON(path) {
 function apply(res) {
   const now = Date.now();
   upstreamStale = !!res.stale;
+  if (Array.isArray(res.calls)) {
+    const prevId = calls[callIdx] && calls[callIdx].id;
+    calls = res.calls.filter(c => !clearedCalls.has(c.id))
+      .map(c => ({ ...c, receivedAt: now }))
+      .sort((a, b) => (a.ageSec ?? 0) - (b.ageSec ?? 0)); // newest first
+    const fresh = calls.find(c => !seenCalls.has(c.id));
+    calls.forEach(c => seenCalls.add(c.id));
+    if (fresh) { callIdx = calls.indexOf(fresh); flashCall(); }
+    else { const i = calls.findIndex(c => c.id === prevId); callIdx = i >= 0 ? i : 0; }
+    if (followCallId && !callById(followCallId)) { followCallId = null; if (mode === 'call') { mode = 'bc'; camera(true); } }
+  }
   (res.units || []).forEach(u => {
     if (!unitById[u.unit]) return;
     if (typeof u.lat === 'number' && typeof u.lon === 'number' && !(u.lat === 0 && u.lon === 0)) {
@@ -560,6 +631,98 @@ function apply(res) {
       data[u.unit].online = u.online;
     }
   });
+}
+
+/* ---------------- Active911 calls ---------------- */
+function callAge(c) { return (c.ageSec || 0) + (Date.now() - c.receivedAt) / 1000; }
+function visibleCalls() { return calls.filter(c => !clearedCalls.has(c.id) && callAge(c) < CALL_MAX_SEC); }
+function callById(id) { return visibleCalls().find(c => c.id === id) || null; }
+function fmtCallAge(s) { const m = Math.floor(s / 60); return m < 1 ? 'just now' : m + ' min ago'; }
+function flashCall() {
+  const el = document.getElementById('callBar');
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+function syncCallMarkers() {
+  const vis = visibleCalls(), ids = new Set(vis.map(c => c.id));
+  Object.keys(callMarkers).forEach(id => { if (!ids.has(id)) { map.removeLayer(callMarkers[id]); delete callMarkers[id]; } });
+  vis.forEach(c => {
+    if (!hasPos(c)) return;
+    const html = `<div class="inc"><span class="lbl">${esc(c.desc)}</span><span class="pin"></span><span class="dot"></span></div>`;
+    let m = callMarkers[c.id];
+    if (!m) {
+      m = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), zIndexOffset: 4000, keyboard: false });
+      m.on('click', () => followCall(c.id));
+      m.addTo(map); callMarkers[c.id] = m; m._html = html;
+    } else {
+      m.setLatLng([c.lat, c.lon]);
+      if (m._html !== html) { m.setIcon(L.divIcon({ className: '', iconSize: [0, 0], html })); m._html = html; }
+    }
+  });
+}
+function renderCall() {
+  const bar = document.getElementById('callBar');
+  const vis = visibleCalls();
+  if (followCallId && !callById(followCallId)) { followCallId = null; if (mode === 'call') { mode = 'bc'; camera(true); } }
+  if (!vis.length) { bar.classList.remove('show'); syncCallMarkers(); return; }
+  if (callIdx >= vis.length) callIdx = 0;
+  const c = vis[callIdx];
+  bar.classList.add('show');
+  document.getElementById('callNav').style.display = vis.length > 1 ? 'flex' : 'none';
+  document.getElementById('callAge').textContent = (vis.length > 1 ? `${callIdx + 1} of ${vis.length} · ` : '') + fmtCallAge(callAge(c));
+  document.getElementById('callWhat').textContent = c.desc;
+  const where = [c.address || c.place, c.city].filter(Boolean).join(', ');
+  document.getElementById('callWhere').textContent = (where || 'No address') + (c.cross ? ' · X: ' + c.cross : '');
+  document.getElementById('callUnits').textContent = c.units ? 'Units: ' + c.units : '';
+  const following = mode === 'call' && followCallId === c.id;
+  const near = hasPos(c) ? closestTo(c, null) : null;
+  document.getElementById('callNear').textContent = near ? `Closest: ${unitById[near.id].label} · ${fmtDist(near.mi)}` : '';
+  document.getElementById('callWarn').textContent = hasPos(c) ? '' : 'No map location from dispatch';
+  const fb = document.getElementById('callFollow');
+  fb.disabled = !hasPos(c);
+  fb.classList.toggle('on', following);
+  fb.textContent = following ? 'Following' : 'Follow call';
+  document.getElementById('callNavBtn').disabled = !hasPos(c) && !(c.address || c.place);
+}
+function followCall(id) {
+  const c = callById(id); if (!hasPos(c)) return;
+  callIdx = Math.max(0, visibleCalls().findIndex(x => x.id === id));
+  selected = null; followCallId = id; mode = 'call';
+  syncMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); camera(true);
+}
+async function clearCall(id) {
+  clearedCalls.add(id);
+  if (followCallId === id) { followCallId = null; mode = 'bc'; camera(true); }
+  callIdx = 0; syncCallMarkers(); renderStrip(); renderCall();
+  if (!settings.demo && settings.url && settings.pin) {
+    try { await fetch(settings.url.replace(/\/+$/, '') + '/calls/clear?id=' + encodeURIComponent(id), { method: 'POST', headers: { 'X-CFD-PIN': settings.pin } }); }
+    catch (e) { /* cleared on this device; others clear at the 1-hour mark */ }
+  }
+}
+document.getElementById('callFollow').onclick = () => { const c = visibleCalls()[callIdx]; if (!c) return; if (mode === 'call' && followCallId === c.id) { followCallId = null; mode = 'bc'; renderStrip(); renderCall(); camera(true); } else followCall(c.id); };
+document.getElementById('callClear').onclick = () => { const c = visibleCalls()[callIdx]; if (c && confirmClear(c)) clearCall(c.id); };
+document.getElementById('callPrev').onclick = () => { const n = visibleCalls().length; callIdx = (callIdx - 1 + n) % n; renderCall(); };
+document.getElementById('callNext').onclick = () => { const n = visibleCalls().length; callIdx = (callIdx + 1) % n; renderCall(); };
+// Hand the route to the phone/iPad's maps app: live traffic, voice turn-by-turn.
+function navUrl(c) {
+  const ll = hasPos(c) ? `${c.lat},${c.lon}` : null;
+  const addr = [c.address || c.place, c.city, 'WI'].filter(Boolean).join(', ');
+  const dest = encodeURIComponent(ll || addr);
+  if (settings.navApp === 'google') return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+  if (settings.navApp === 'waze') return ll ? `https://waze.com/ul?ll=${ll}&navigate=yes` : `https://waze.com/ul?q=${dest}&navigate=yes`;
+  return `https://maps.apple.com/?daddr=${dest}&dirflg=d`;
+}
+document.getElementById('callNavBtn').onclick = () => {
+  const c = visibleCalls()[callIdx]; if (!c) return;
+  window.open(navUrl(c), '_blank');
+};
+// Two-tap clear so a gloved bump doesn't wipe a call off every iPad.
+let clearArmed = null;
+function confirmClear(c) {
+  const b = document.getElementById('callClear');
+  if (clearArmed === c.id) { clearArmed = null; b.textContent = '✕ Clear'; return true; }
+  clearArmed = c.id; b.textContent = 'Tap again to clear';
+  setTimeout(() => { if (clearArmed === c.id) { clearArmed = null; b.textContent = '✕ Clear'; } }, 3000);
+  return false;
 }
 
 /* ---------------- data: demo ---------------- */
@@ -611,6 +774,8 @@ function demoStep() {
       unit: k, lat: v.lat, lon: v.lon, online: true, speed: v.speed,
       ageSec: v.stale ? 420 + elapsed : 2 + Math.round(Math.random() * 6),
     })),
+    calls: [{ id: 'DEMO-' + demo.started, desc: 'STRUCTURE FIRE (DEMO)', address: '6600 Demo Rd', city: 'Caledonia',
+      cross: '5 Mile Rd', units: 'BAT12 Q10 E11 E32 MED20', lat: DEMO_SCENE.lat, lon: DEMO_SCENE.lon, ageSec: Math.round(elapsed) }],
   };
 }
 
@@ -624,7 +789,7 @@ async function tick() {
     else throw new Error('Not set up');
     lastOk = Date.now(); lastErr = '';
   } catch (e) { lastErr = e.message || 'Error'; }
-  syncMarkers(); drawLine(); renderStrip(); renderCard(); renderStatus();
+  syncMarkers(); syncCallMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); renderStatus();
   if (mode !== 'free' && !moving) camera(false);
   timer = setTimeout(tick, (settings.demo ? 3 : settings.interval) * 1000);
 }
@@ -648,7 +813,7 @@ const $ = id => document.getElementById(id);
 function openSettings() {
   $('sUrl').value = settings.url; $('sPin').value = settings.pin;
   $('sInt').value = String(settings.interval); $('sStale').value = String(settings.staleSec);
-  $('sWake').checked = !!settings.wake; $('sDemo').checked = !!settings.demo;
+  $('sWake').checked = !!settings.wake; $('sDemo').checked = !!settings.demo; $('sNav').value = settings.navApp || 'apple';
   $('testOut').style.display = 'none';
   $('ver').textContent = 'CFD Rig Map ' + APP_VERSION;
   $('settings').classList.add('show');
@@ -657,7 +822,7 @@ function readForm() {
   return {
     url: $('sUrl').value.trim(), pin: $('sPin').value.trim(),
     interval: +$('sInt').value, staleSec: +$('sStale').value,
-    wake: $('sWake').checked, demo: $('sDemo').checked,
+    wake: $('sWake').checked, demo: $('sDemo').checked, navApp: $('sNav').value,
   };
 }
 function out(t) { const o = $('testOut'); o.style.display = 'block'; o.textContent = t; }
