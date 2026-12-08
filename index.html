@@ -301,7 +301,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v11';
+const APP_VERSION = 'v12';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -616,12 +616,48 @@ function dispatchedSet(c) {
   if (c) String(c.units || '').split(/[,;\s]+/).forEach(t => { const k = normU(t); if (unitById[k]) set.add(k); });
   return set;
 }
+/* ---------------- drive times (ETA) to the working call ----------------
+   One request to the Worker every 30 s while a call is followed or navigated; the Worker asks
+   openrouteservice for every dispatched rig at once and shares the answer between iPads. */
+let eta = null; let etaBusy = false, etaLastTry = 0, etaErr = '';
+const ETA_EVERY_MS = 30000;
+async function refreshEta(force) {
+  const c = workingCall() ? callById(followCallId) : null;
+  if (!c || !hasPos(c) || settings.demo || !settings.url || !settings.pin) return;
+  if (eta && eta.call !== c.id) eta = null;
+  if (etaBusy || (!force && Date.now() - etaLastTry < ETA_EVERY_MS)) return;
+  etaBusy = true; etaLastTry = Date.now();
+  try {
+    const r = await fetchJSON('/eta?call=' + encodeURIComponent(c.id));
+    eta = { call: c.id, at: r.at || Date.now(), got: Date.now(), by: Object.fromEntries((r.units || []).map(u => [u.unit, u])) };
+    etaErr = '';
+  } catch (e) { etaErr = e.message || 'ETA failed'; }
+  finally { etaBusy = false; renderStrip(); renderCall(); }
+}
+// Seconds left for a unit, counting down since the Worker worked it out. null if none.
+function etaFor(id, c) {
+  if (!eta || !c || eta.call !== c.id) return null;
+  const e = eta.by[id]; if (!e) return null;
+  if (e.onScene) return { onScene: true, sec: 0 };
+  if (typeof e.sec !== 'number') return null;
+  const age = (Date.now() - eta.got) / 1000;
+  if (age > 120) return null;                          // too old to trust
+  return { sec: Math.max(0, e.sec - age), m: e.m };
+}
+const fmtMin = sec => sec < 60 ? '<1 min' : Math.round(sec / 60) + ' min';
+// Dispatched units ordered by drive time (on scene first, then soonest). Falls back to straight line.
+function arrivalOrder(c) {
+  const disp = dispatchedSet(c), rows = [];
+  disp.forEach(id => { const e = etaFor(id, c); if (e) rows.push({ id, ...e }); });
+  return rows.sort((a, b) => (b.onScene ? 1 : 0) - (a.onScene ? 1 : 0) || a.sec - b.sec);
+}
 function renderStrip() {
   const ri = refInfo(), ref = ri.id, r = ri.pos;
   const fc = workingCall() ? callById(followCallId) : null;
   const disp = dispatchedSet(fc);
   let near = null;
-  if (workingCall()) near = disp.size ? closestTo(r, null, disp) : null;   // dispatched units only
+  const order = fc ? arrivalOrder(fc).filter(x => !x.onScene) : [];
+  if (workingCall()) near = order.length ? { id: order[0].id } : (disp.size ? closestTo(r, null, disp) : null);   // dispatched units only
   else if (mode === 'unit') near = closestTo(r, ref);
   UNITS.forEach(u => {
     const b = document.getElementById('ub-' + u.id), d = data[u.id];
@@ -635,6 +671,8 @@ function renderStrip() {
     else if (d.online === false) s = 'offline';
     else if (!hasPos(r)) s = ref === BC ? 'BC no GPS' : '—';
     else s = fmtDist(miles(r, d));
+    const e = fc && disp.has(u.id) ? etaFor(u.id, fc) : null;
+    if (e && hasPos(d) && d.online !== false) s = e.onScene ? 'on scene' : `${fmtMin(e.sec)} · ${fmtDist(miles(r, d))}`;
     b.querySelector('.s').textContent = s;
   });
 }
@@ -778,7 +816,14 @@ function renderCall() {
   if (hasPos(c)) {
     const disp = dispatchedSet(c);
     const nd = disp.size ? closestTo(c, null, disp) : null;
-    if (nd) lines.push(`Closest dispatched: ${esc(unitById[nd.id].label)} · ${fmtDist(nd.mi)}`);
+    const ord = (workingCall() && followCallId === c.id) ? arrivalOrder(c) : [];
+    const on = ord.filter(x => x.onScene), coming = ord.filter(x => !x.onScene);
+    if (coming.length) {
+      lines.push(`Next in: ${esc(unitById[coming[0].id].label)} · ${fmtMin(coming[0].sec)}` +
+        (coming.length > 1 ? ` <span class="ov">then ${coming.slice(1, 4).map(x => `${esc(unitById[x.id].label)} ${fmtMin(x.sec)}`).join(', ')}</span>` : ''));
+      if (on.length) lines.push(`<span class="ov">On scene: ${on.map(x => esc(unitById[x.id].label)).join(', ')}</span>`);
+    } else if (on.length && !coming.length) lines.push(`On scene: ${on.map(x => esc(unitById[x.id].label)).join(', ')}`);
+    else if (nd) lines.push(`Closest dispatched: ${esc(unitById[nd.id].label)} · ${fmtDist(nd.mi)}${workingCall() && followCallId === c.id && settings.url && !settings.demo ? (etaErr ? ' <span class="ov">(drive times unavailable)</span>' : ' <span class="ov">(drive times loading…)</span>') : ''}`);
     else if (disp.size) lines.push(`<span class="ov">Dispatched units have no current GPS</span>`);
     else if (c.units) lines.push(`<span class="ov">No dispatched units matched the map</span>`);
   }
@@ -826,6 +871,7 @@ function followCall(id) {
   shownCallId = id; pendingNew = pendingNew.filter(x => x !== id);
   selected = null; followCallId = id; mode = 'call';
   syncMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); camera(true);
+  refreshEta(true);
 }
 async function clearCall(id) {
   clearedCalls.add(id);
@@ -961,7 +1007,7 @@ async function startNav(c) {
   nav = { callId: c.id, dest: { lat: c.lat, lon: c.lon }, reroutes: 0, view: 'approach', spoke: {}, offCount: 0, lastFixAt: 0 };
   followCallId = c.id; shownCallId = c.id; selected = null; mode = 'nav';
   document.getElementById('navBar').classList.add('show');
-  navMsg('Getting route…');
+  navMsg('Getting route…'); refreshEta(true);
   await navRoute(true);
   renderNav(); camera(true);
 }
@@ -1287,6 +1333,7 @@ async function tick() {
     lastOk = Date.now(); lastErr = '';
   } catch (e) { lastErr = e.message || 'Error'; }
   syncMarkers(); syncCallMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); renderStatus();
+  refreshEta(false);
   if (mode !== 'free' && !moving) camera(false);
   timer = setTimeout(tick, (settings.demo ? 3 : settings.interval) * 1000);
 }
