@@ -87,6 +87,23 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
 #callBar .warn{font-size:13px;color:var(--amber);margin-top:4px}
 #callBar .near{line-height:1.5}
 #callBar .near .ov{color:#c6d0da;font-weight:600}
+#navBar{position:fixed;z-index:1002;left:calc(var(--l) + 12px);top:calc(var(--top) + 72px);width:430px;max-width:calc(100% - 24px);
+  background:#0d3b66;border:1px solid #2a6aa6;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;overflow:hidden}
+body.demo #navBar{top:calc(var(--top) + 112px)}
+#navBar.show{display:block}
+#navBar .turn{display:flex;align-items:center;gap:12px;padding:12px 14px 10px}
+#navBar .ico{width:58px;height:58px;flex:none;color:#fff}
+#navBar .d{font-size:30px;font-weight:900;line-height:1;color:#fff}
+#navBar .t{font-size:17px;font-weight:700;color:#e8f2ff;line-height:1.25;margin-top:3px}
+#navBar .then{font-size:13px;color:#a9c8e8;padding:0 14px 8px}
+#navBar .stats{display:flex;align-items:center;gap:6px;background:#0a2c4d;padding:8px 10px}
+#navBar .stats .s{font-size:15px;font-weight:800;color:#fff;margin-right:auto}
+#navBar .stats .s span{color:#a9c8e8;font-weight:600;font-size:13px}
+#navBar .stats button{height:38px;padding:0 10px;border-radius:9px;background:#12395f;color:#e8f2ff;font-weight:800;font-size:13px}
+#navBar .stats button.end{background:#7a1f1f}
+#navBar .msg{padding:10px 14px;font-size:14px;color:#ffd54a;font-weight:700}
+#navBar.arrived{background:#1d4d2b;border-color:#2e7a44}
+@media (max-width:700px){#navBar{left:12px;right:12px;width:auto}#navBar .d{font-size:26px}}
 #newCall{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);top:calc(var(--top) + 72px);display:none;align-items:center;gap:10px;
   background:#ff3b30;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-width:calc(100% - 24px);
   animation:callflash 1s ease-in-out infinite}
@@ -236,6 +253,14 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
   <div class="row2"><button class="go" id="callFollow">Follow call</button><button class="nav2" id="callNavBtn">➤ Navigate</button><button id="callClear">✕ Clear</button></div>
 </div>
 
+<div id="navBar">
+  <div class="turn"><svg class="ico" id="navIco" viewBox="0 0 48 48"></svg><div><div class="d" id="navD"></div><div class="t" id="navT"></div></div></div>
+  <div class="then" id="navThen"></div>
+  <div class="msg" id="navMsg" style="display:none"></div>
+  <div class="stats"><div class="s" id="navS"></div>
+    <button id="navView">Close up</button><button id="navVoice">🔊</button><button id="navExt">Maps app</button><button class="end" id="navEnd">End</button></div>
+</div>
+
 <div id="card">
   <div class="hd"><span class="tag" id="cTag"></span><span class="kind" id="cKind"></span><button class="x" id="cClose" aria-label="Close">✕</button></div>
   <div class="dist" id="cDist"></div>
@@ -260,7 +285,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
         <select id="sStale"><option value="60">1 min no GPS</option><option value="120">2 min no GPS</option><option value="300">5 min no GPS</option></select></div>
     </div>
     <label for="sNav">Navigate with</label>
-    <select id="sNav"><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
+    <select id="sNav"><option value="inapp">In this map (rigs stay on screen)</option><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
     <div class="chk"><input type="checkbox" id="sWake"><span>Keep the screen awake while the map is open (sun icon turns green when it's holding)</span></div>
     <div class="chk"><input type="checkbox" id="sDemo"><span>Demo mode (fake rigs, for testing)</span></div>
     <div class="btns">
@@ -276,7 +301,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v10';
+const APP_VERSION = 'v11';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -310,9 +335,12 @@ const TYPE = {
 const unitById = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
 /* ---------------- settings (saved on this device) ---------------- */
-const DEFAULTS = { url: '', pin: '', demo: true, tapMode: 'pair', navApp: 'apple', hyd: true, interval: 5, staleSec: 120, wake: true, layer: 'dark' };
+const DEFAULTS = { url: '', pin: '', demo: true, tapMode: 'pair', navApp: 'inapp', voice: true, hyd: true, interval: 5, staleSec: 120, wake: true, layer: 'dark' };
 let settings = { ...DEFAULTS };
 let memStore = {};
+function migrateSettings() {
+  if (!settings.navMig11) { if (settings.navApp === 'apple') settings.navApp = 'inapp'; settings.navMig11 = true; saveSettings(); }
+}
 function loadSettings() {
   try { const s = JSON.parse(localStorage.getItem('cfdRigMap') || '{}'); settings = { ...DEFAULTS, ...s }; }
   catch (e) { settings = { ...DEFAULTS, ...memStore }; }
@@ -320,7 +348,7 @@ function loadSettings() {
 function saveSettings() {
   try { localStorage.setItem('cfdRigMap', JSON.stringify(settings)); } catch (e) { memStore = { ...settings }; }
 }
-loadSettings();
+loadSettings(); migrateSettings();
 
 /* ---------------- map ---------------- */
 const map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, inertia: true })
@@ -446,7 +474,7 @@ function syncMarkers() {
       m.on('click', () => select(u.id));
       m.addTo(map); markers[u.id] = m;
     } else {
-      if (!m._target || m._target[0] !== d.lat || m._target[1] !== d.lon) { m._target = [d.lat, d.lon]; tweenTo(m, m._target); }
+      if (!m._target || m._target[0] !== d.lat || m._target[1] !== d.lon) { m._target = [d.lat, d.lon]; if (!(u.id === BC && navOwnsBC())) tweenTo(m, m._target); }
       const k = iconKey(u.id);
       if (k !== m._key) { m.setIcon(iconFor(u.id)); m._key = k; }
     }
@@ -485,6 +513,11 @@ function pad() {
   const extraTop = card.classList.contains('show') && !wide ? card.offsetHeight + 10 : 0;
   const cb = document.getElementById('callBar');
   const right = cb.classList.contains('show') && wide ? cb.offsetWidth + 40 : 50;
+  const nb = document.getElementById('navBar');
+  if (nb.classList.contains('show')) {
+    if (wide) return { paddingTopLeft: [Math.max(left, nb.offsetWidth + 40), top], paddingBottomRight: [right, bottom] };
+    return { paddingTopLeft: [left, top + nb.offsetHeight + 10], paddingBottomRight: [right, bottom] };
+  }
   return { paddingTopLeft: [left, top + extraTop], paddingBottomRight: [right, bottom] };
 }
 function camera(force) {
@@ -508,6 +541,8 @@ function camera(force) {
   } else if (mode === 'call') {
     const c = callById(followCallId);
     if (hasPos(c) && force) map.setView([c.lat, c.lon], FOLLOW_ZOOM, opts);
+  } else if (mode === 'nav') {
+    navCamera(force, opts);
   } else if (mode === 'all') {
     const pts = [...UNITS.map(u => data[u.id]), ...visibleCalls()].filter(hasPos).map(d => [d.lat, d.lon]);
     if (pts.length) map.fitBounds(pts, { ...pad(), maxZoom: 15, ...opts });
@@ -518,13 +553,14 @@ function camera(force) {
 function goFree() { if (mode !== 'free') { mode = 'free'; paintModeButtons(); } }
 map.on('dragstart', goFree); // panning always stops auto-camera
 // Zooming by hand stops the fitted views (BAT12+rig, ALL); follow views keep following at your zoom.
-const zoomBreak = () => { if (mode === 'pair' || mode === 'all') goFree(); };
+const zoomBreak = () => { if (mode === 'pair' || mode === 'all' || (mode === 'nav' && nav && nav.view === 'approach')) goFree(); };
 const mapEl = document.getElementById('map');
 mapEl.addEventListener('touchstart', e => { if (e.touches.length > 1) zoomBreak(); }, { passive: true });
 mapEl.addEventListener('wheel', zoomBreak, { passive: true });
 map.on('dblclick', zoomBreak);
 
 function paintModeButtons() {
+  if (nav) renderNav();
   document.getElementById('btnBC').classList.toggle('on', mode === 'bc');
   document.getElementById('btnAll').classList.toggle('on', mode === 'all');
 }
@@ -558,7 +594,7 @@ UNITS.forEach(u => {
 });
 // Distances in the strip are measured from what's being followed: BAT 12, a rig, or a call.
 function refInfo() {
-  if (mode === 'call') { const c = callById(followCallId); if (hasPos(c)) return { id: null, pos: c }; }
+  if (workingCall()) { const c = callById(followCallId); if (hasPos(c)) return { id: null, pos: c }; }
   if (mode === 'unit' && selected && hasPos(data[selected])) return { id: selected, pos: data[selected] };
   return { id: BC, pos: data[BC] };
 }
@@ -582,10 +618,10 @@ function dispatchedSet(c) {
 }
 function renderStrip() {
   const ri = refInfo(), ref = ri.id, r = ri.pos;
-  const fc = mode === 'call' ? callById(followCallId) : null;
+  const fc = workingCall() ? callById(followCallId) : null;
   const disp = dispatchedSet(fc);
   let near = null;
-  if (mode === 'call') near = disp.size ? closestTo(r, null, disp) : null;   // dispatched units only
+  if (workingCall()) near = disp.size ? closestTo(r, null, disp) : null;   // dispatched units only
   else if (mode === 'unit') near = closestTo(r, ref);
   UNITS.forEach(u => {
     const b = document.getElementById('ub-' + u.id), d = data[u.id];
@@ -671,7 +707,7 @@ function apply(res) {
     const fresh = calls.filter(c => !seenCalls.has(c.id));
     fresh.forEach(c => { seenCalls.add(c.id); if (!callNum.has(c.id)) callNum.set(c.id, ++callCounter); });
     if (fresh.length) {
-      if (mode === 'call' && callById(followCallId)) {
+      if ((workingCall() && callById(followCallId)) || nav) {
         // Working a call: don't move anything. Flag the new one instead.
         fresh.forEach(c => { if (!pendingNew.includes(c.id)) pendingNew.push(c.id); });
       } else { shownCallId = fresh[fresh.length - 1].id; flashCall(); }
@@ -722,7 +758,7 @@ function renderCall() {
   pendingNew = pendingNew.filter(id => callById(id) && id !== shownCallId);
   renderNewCall();
   if (!vis.length) { bar.classList.remove('show'); callCounter = 0; callNum.clear(); syncCallMarkers(); drawHydLine(null); return; }
-  if (mode === 'call' && followCallId) shownCallId = followCallId;   // banner sticks to the call being worked
+  if ((workingCall() || nav) && followCallId) shownCallId = followCallId;   // banner sticks to the call being worked
   const c = callById(shownCallId) || vis[vis.length - 1];
   shownCallId = c.id;
   const idx = vis.indexOf(c);
@@ -735,6 +771,7 @@ function renderCall() {
   document.getElementById('callWhere').textContent = (where || 'No address') + (c.cross ? ' · X: ' + c.cross : '');
   document.getElementById('callUnits').textContent = c.units ? 'Units: ' + c.units : '';
   const following = mode === 'call' && followCallId === c.id;
+  document.getElementById('callNavBtn').textContent = nav && nav.callId === c.id ? '➤ Navigating' : '➤ Navigate';
   // Closest unit from dispatch's list only. A nearer rig that wasn't dispatched may be
   // out of service or its crew may be on another rig, so it isn't counted.
   const lines = [];
@@ -792,6 +829,7 @@ function followCall(id) {
 }
 async function clearCall(id) {
   clearedCalls.add(id);
+  if (nav && nav.callId === id) endNav(true);
   if (followCallId === id) { followCallId = null; mode = 'bc'; camera(true); }
   if (shownCallId === id) shownCallId = null;
   pendingNew = pendingNew.filter(x => x !== id);
@@ -815,11 +853,12 @@ document.getElementById('callNext').onclick = () => stepCall(1);
 // the app directly and this map never navigates away. A web link left the installed app blank.
 const IS_APPLE = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '') || /Macintosh|iPhone|iPad/.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function navUrl(c) {
+function navUrl(c, external) {
   const ll = hasPos(c) ? `${c.lat},${c.lon}` : null;
   const addr = [c.address || c.place, c.city, 'WI'].filter(Boolean).join(', ');
   const dest = encodeURIComponent(ll || addr);
-  const app = settings.navApp || 'apple';
+  let app = settings.navApp || 'apple';
+  if (app === 'inapp') app = 'apple';
   if (app === 'google') return IS_IOS ? `comgooglemaps://?daddr=${dest}&directionsmode=driving`
     : `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
   if (app === 'waze') return IS_IOS ? (ll ? `waze://?ll=${ll}&navigate=yes` : `waze://?q=${dest}&navigate=yes`)
@@ -843,8 +882,226 @@ function openNav(url) {
 }
 document.getElementById('callNavBtn').onclick = () => {
   const c = callById(shownCallId); if (!c) return;
-  openNav(navUrl(c));
+  if (nav && nav.callId === c.id) { mode = 'nav'; renderNav(); camera(true); return; }  // already navigating: just recenter
+  if ((settings.navApp || 'inapp') === 'inapp') startNav(c);
+  else openNav(navUrl(c));
 };
+
+/* ---------------- in-app navigation ----------------
+   Route comes from the Worker (/route -> openrouteservice). BAT12's position is the command car
+   Pepwave GPS, which arrives every few seconds, so between fixes the arrow is carried forward
+   along the route at the last reported speed (up to 12 s, only while moving). */
+const workingCall = () => mode === 'call' || (mode === 'nav' && !!nav);
+let nav = null;  // {callId, dest, route, cum, xy, steps, along, idx, off, reroutes, view, spoke, arrivedAt, busy, err}
+const EXTRAP_MAX_S = 12, OFF_ROUTE_M = 80, REROUTE_GAP_MS = 15000, MAX_REROUTES = 12, ARRIVE_M = 70;
+const navOwnsBC = () => !!(nav && nav.route && nav.est);
+function navProject(lat, lon, o) { return [(lon - o[1]) * 111320 * Math.cos(o[0] * Math.PI / 180), (lat - o[0]) * 110540]; }
+function prepRoute(r) {
+  const o = r.coords[0], xy = r.coords.map(c => navProject(c[0], c[1], o)), cum = [0];
+  for (let i = 1; i < xy.length; i++) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+  return { ...r, o, xy, cum, total: cum[cum.length - 1] || 1 };
+}
+// Nearest point on the route: {along (m from start), off (m from the line), i (segment)}
+function snap(rt, lat, lon, hint) {
+  const p = navProject(lat, lon, rt.o);
+  const scan = (a, b) => {
+    let best = { off: Infinity };
+    for (let i = Math.max(0, a); i < Math.min(rt.xy.length - 1, b); i++) {
+      const A = rt.xy[i], B = rt.xy[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2));
+      const off = Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy);
+      if (off < best.off) best = { off, i, along: rt.cum[i] + t * Math.sqrt(L2) };
+    }
+    return best;
+  };
+  // Look ahead of where we were first, so a road that doubles back can't pull us backwards.
+  let b = scan((hint || 0) - 3, (hint || 0) + 250);
+  if (b.off > OFF_ROUTE_M) { const w = scan(0, rt.xy.length); if (w.off < b.off) b = w; }
+  return b;
+}
+function pointAt(rt, along) {
+  along = Math.max(0, Math.min(rt.total, along));
+  let i = 0; while (i < rt.cum.length - 2 && rt.cum[i + 1] < along) i++;
+  const seg = rt.cum[i + 1] - rt.cum[i] || 1, t = (along - rt.cum[i]) / seg;
+  const a = rt.coords[i], b = rt.coords[i + 1] || a;
+  return { lat: a[0] + (b[0] - a[0]) * t, lon: a[1] + (b[1] - a[1]) * t, i };
+}
+function fmtNav(m) {
+  const mi = m / 1609.344;
+  if (mi < 0.1) { const ft = Math.max(50, Math.round(m * 3.28084 / 50) * 50); return ft + ' ft'; }
+  return (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi';
+}
+function sayDist(m) {
+  const mi = m / 1609.344;
+  if (mi < 0.1) return `In ${Math.max(100, Math.round(m * 3.28084 / 100) * 100)} feet`;
+  if (mi < 0.3) return 'In a quarter mile';
+  if (mi < 0.7) return 'In half a mile';
+  return `In ${mi.toFixed(1).replace(/\.0$/, '')} miles`;
+}
+const TURN_ROT = { 0: -90, 1: 90, 2: -135, 3: 135, 4: -45, 5: 45, 6: 0, 12: -25, 13: 25, 11: 0 };
+function turnIcon(type) {
+  if (type === 10) return '<circle cx="24" cy="18" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 27v15" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="18" r="3.5" fill="currentColor"/>';
+  if (type === 9) return '<path d="M16 42V20a8 8 0 0 1 16 0v12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M24 30l8 9 8-9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(-8 0)"/>';
+  if (type === 7 || type === 8) return '<circle cx="24" cy="26" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 44v-9M33 26h8M38 21l5 5-5 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+  const r = TURN_ROT[type] ?? 0;
+  return `<g transform="rotate(${r} 24 24)"><path d="M24 44V10M13 20l11-11 11 11" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+function speak(txt) {
+  if (!settings.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; speechSynthesis.speak(u); } catch (e) {}
+}
+async function fetchRoute(from, to, hdg) {
+  const q = `/route?from=${from.lat.toFixed(6)},${from.lon.toFixed(6)}&to=${to.lat.toFixed(6)},${to.lon.toFixed(6)}` + (Number.isFinite(hdg) ? `&hdg=${Math.round(hdg)}` : '');
+  return prepRoute(await fetchJSON(q));
+}
+async function startNav(c) {
+  if (!hasPos(c)) { alert('This call has no map location, so it can\'t be routed here. Use the Maps app.'); return; }
+  speak(''); // iPads only allow speech that starts from a tap; this unlocks it
+  if (nav) endNav(true);
+  nav = { callId: c.id, dest: { lat: c.lat, lon: c.lon }, reroutes: 0, view: 'approach', spoke: {}, offCount: 0, lastFixAt: 0 };
+  followCallId = c.id; shownCallId = c.id; selected = null; mode = 'nav';
+  document.getElementById('navBar').classList.add('show');
+  navMsg('Getting route…');
+  await navRoute(true);
+  renderNav(); camera(true);
+}
+async function navRoute(first) {
+  if (!nav || nav.busy) return;
+  const bc = data[BC];
+  if (!hasPos(bc)) { navMsg('No GPS from BAT 12 yet. Waiting…'); return; }
+  if (!settings.url || !settings.pin) { navMsg('In-app navigation needs the Worker URL and PIN (Settings).'); return; }
+  nav.busy = true;
+  try {
+    const moving = (bc.speed || 0) > 5;
+    nav.route = await fetchRoute(bc, nav.dest, moving && Number.isFinite(bc.heading) ? bc.heading : undefined);
+    nav.idx = 0; nav.along = 0; nav.est = null; nav.spoke = {}; nav.offCount = 0; nav.lastRouteAt = Date.now(); nav.err = '';
+    drawRoute();
+    const c = callById(nav.callId);
+    if (first) speak(`Route to ${c ? (c.address || 'the call') : 'the call'}. ${fmtNav(nav.route.dist).replace('mi', 'miles').replace('ft', 'feet')}.`);
+    else speak('Rerouting');
+    navMsg('');
+  } catch (e) {
+    nav.err = e.message || 'Route failed';
+    navMsg(`Couldn't get a route: ${nav.err}. Tap "Maps app" to use Apple Maps.`);
+  } finally { if (nav) nav.busy = false; }
+}
+let routeCasing = null, routeLine = null, routeDone = null;
+function drawRoute() {
+  [routeCasing, routeLine, routeDone].forEach(l => l && map.removeLayer(l));
+  routeCasing = routeLine = routeDone = null;
+  if (!nav || !nav.route) return;
+  const ll = nav.route.coords;
+  routeCasing = L.polyline(ll, { color: '#06233f', weight: 11, opacity: .9, interactive: false }).addTo(map);
+  routeLine = L.polyline(ll, { color: '#2f9bff', weight: 7, opacity: 1, interactive: false }).addTo(map);
+  routeDone = L.polyline([], { color: '#5d6875', weight: 7, opacity: 1, interactive: false }).addTo(map);
+}
+function navMsg(t) { const m = document.getElementById('navMsg'); m.textContent = t; m.style.display = t ? 'block' : 'none'; }
+// Runs every second while navigating: carry BAT12 forward, update the banner, speak, check off-route/arrival.
+function navTick() {
+  if (!nav) return;
+  const bc = data[BC], rt = nav.route;
+  if (!rt || !hasPos(bc)) { renderNav(); return; }
+  const fixAge = (bc.ageSec || 0) + (Date.now() - (bc.receivedAt || Date.now())) / 1000;
+  const sn = snap(rt, bc.lat, bc.lon, nav.idx);
+  const freshFix = bc.receivedAt !== nav.lastFixAt; nav.lastFixAt = bc.receivedAt;
+  const dDest = miles(bc, nav.dest) * 1609.344;
+  if (!nav.arrivedAt && (dDest < ARRIVE_M || rt.total - sn.along < ARRIVE_M)) {
+    nav.arrivedAt = Date.now(); nav.est = null; speak('Arrived'); renderNav();
+    setTimeout(() => { if (nav && nav.arrivedAt) { const id = nav.callId; endNav(true); if (callById(id)) followCall(id); } }, 8000);
+    return;
+  }
+  if (nav.arrivedAt) return;
+  // Off route? Count fresh fixes only, so one late GPS point doesn't trigger it.
+  if (freshFix) nav.offCount = sn.off > OFF_ROUTE_M ? nav.offCount + 1 : 0;
+  if (nav.offCount >= 2 && Date.now() - (nav.lastRouteAt || 0) > REROUTE_GAP_MS && nav.reroutes < MAX_REROUTES) {
+    nav.reroutes++; nav.est = null; navRoute(false); return;
+  }
+  const onRoute = sn.off <= OFF_ROUTE_M;
+  let along = sn.along;
+  const mps = (bc.speed || 0) * 0.44704;
+  if (onRoute && (bc.speed || 0) > 3) along += mps * Math.min(EXTRAP_MAX_S, Math.max(0, fixAge));
+  if (onRoute && nav.along && along < nav.along && nav.along - along < 40) along = nav.along; // don't jitter backwards
+  nav.along = Math.min(along, rt.total); nav.idx = sn.i;
+  nav.est = onRoute ? pointAt(rt, nav.along) : null;
+  if (nav.est && markers[BC]) { cancelAnimationFrame(markers[BC]._raf); markers[BC].setLatLng([nav.est.lat, nav.est.lon]); }
+  // traveled part in gray
+  if (routeDone) { const done = rt.coords.slice(0, pointAt(rt, nav.along).i + 1); if (nav.est) done.push([nav.est.lat, nav.est.lon]); routeDone.setLatLngs(done); }
+  // voice
+  const nx = nextManeuver();
+  if (nx && nx.step) {
+    const k = nx.k, d = nx.dist, sp = nav.spoke[k] || (nav.spoke[k] = {});
+    const txt = nx.step.type === 10 ? 'arrive at the call' : nx.step.text.replace(/^Turn/, 'turn').replace(/^Keep/, 'keep').replace(/^Head/, 'head');
+    if (d > 500 && d < 900 && !sp.far && nx.leg > 1200) { sp.far = 1; speak(`${sayDist(d)}, ${txt}`); }
+    else if (d <= 300 && d > 60 && !sp.near) { sp.near = sp.far = 1; speak(`${sayDist(d)}, ${txt}`); }
+    else if (d <= 60 && !sp.now && nx.step.type !== 10) { sp.now = sp.near = sp.far = 1; speak(nx.step.text); }
+  }
+  renderNav();
+  if (mode === 'nav' && nav.view === 'close' && !moving) navCamera(false, { animate: true, duration: .8 });
+}
+function nextManeuver() {
+  const rt = nav && nav.route; if (!rt || !rt.steps.length) return null;
+  for (let k = 0; k < rt.steps.length; k++) {
+    const end = rt.cum[Math.min(rt.steps[k].wp[1], rt.cum.length - 1)];
+    if (nav.along < end - 1) {
+      const nextK = Math.min(k + 1, rt.steps.length - 1);
+      return { k: nextK, step: rt.steps[nextK], dist: end - nav.along, leg: rt.steps[k].dist, after: rt.steps[nextK + 1] };
+    }
+  }
+  return { k: rt.steps.length - 1, step: rt.steps[rt.steps.length - 1], dist: Math.max(0, rt.total - nav.along) };
+}
+function renderNav() {
+  const bar = document.getElementById('navBar');
+  if (!nav) { bar.classList.remove('show', 'arrived'); return; }
+  bar.classList.add('show');
+  bar.classList.toggle('arrived', !!nav.arrivedAt);
+  const c = callById(nav.callId), dest = c ? (c.address || c.desc || 'Call') : 'Call';
+  const ico = document.getElementById('navIco'), D = document.getElementById('navD'), T = document.getElementById('navT'), TH = document.getElementById('navThen'), S = document.getElementById('navS');
+  document.getElementById('navVoice').textContent = settings.voice ? '🔊' : '🔇';
+  document.getElementById('navView').textContent = mode !== 'nav' ? 'Recenter' : nav.view === 'approach' ? 'Close up' : 'Approach';
+  if (nav.arrivedAt) { ico.innerHTML = turnIcon(10); D.textContent = 'Arrived'; T.textContent = dest; TH.textContent = ''; S.textContent = ''; return; }
+  const rt = nav.route;
+  if (!rt) { ico.innerHTML = turnIcon(11); D.textContent = '—'; T.textContent = dest; TH.textContent = ''; S.textContent = ''; return; }
+  const nx = nextManeuver();
+  ico.innerHTML = turnIcon(nx.step.type);
+  D.textContent = fmtNav(nx.dist);
+  T.textContent = nx.step.type === 10 ? `Arrive: ${dest}` : nx.step.text;
+  TH.textContent = nx.after ? `Then: ${nx.after.type === 10 ? 'arrive' : nx.after.text}` : '';
+  const left = Math.max(0, rt.total - (nav.along || 0));
+  const frac = left / rt.total, secs = rt.dur * frac;
+  const eta = new Date(Date.now() + secs * 1000);
+  S.innerHTML = `${fmtNav(left)} · ${Math.max(1, Math.round(secs / 60))} min <span>· ${eta.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
+}
+function navCamera(force, opts) {
+  if (!nav) return;
+  const bc = nav.est || data[BC];
+  if (nav.view === 'close' && hasPos(bc)) {
+    if (force) map.setView([bc.lat, bc.lon], 16, opts); else map.panTo([bc.lat, bc.lon], opts);
+    return;
+  }
+  // Approach: BAT12, the scene, and the dispatched rigs, so you see who's beating you there.
+  const c = callById(nav.callId), disp = dispatchedSet(c);
+  const pts = [bc, nav.dest, ...[...disp].map(id => data[id]).filter(d => hasPos(d) && miles(d, nav.dest) < 15)].filter(hasPos).map(d => [d.lat, d.lon]);
+  if (pts.length) map.fitBounds(pts, { ...pad(), maxZoom: 16, ...opts });
+}
+function endNav(quiet) {
+  if (!nav) return;
+  nav = null;
+  [routeCasing, routeLine, routeDone].forEach(l => l && map.removeLayer(l));
+  routeCasing = routeLine = routeDone = null;
+  renderNav();
+  if (markers[BC] && hasPos(data[BC])) markers[BC].setLatLng([data[BC].lat, data[BC].lon]);
+  if (!quiet && 'speechSynthesis' in window) speechSynthesis.cancel();
+  if (mode === 'nav') { mode = followCallId && callById(followCallId) ? 'call' : 'bc'; camera(true); }
+}
+document.getElementById('navEnd').onclick = () => endNav();
+document.getElementById('navVoice').onclick = () => { settings.voice = !settings.voice; saveSettings(); if (!settings.voice && 'speechSynthesis' in window) speechSynthesis.cancel(); renderNav(); };
+document.getElementById('navView').onclick = () => {
+  if (!nav) return;
+  if (mode !== 'nav') mode = 'nav'; else nav.view = nav.view === 'approach' ? 'close' : 'approach';
+  renderNav(); camera(true);
+};
+document.getElementById('navExt').onclick = () => { const c = nav && callById(nav.callId); if (c) openNav(navUrl({ ...c, }, true)); };
+setInterval(() => { if (nav && !document.hidden) navTick(); }, 1000);
 // Safety net: if anything ever leaves the app on a blank page, coming back reloads the map.
 window.addEventListener('pageshow', e => { if (e.persisted) tick(); });
 // Two-tap clear so a gloved bump doesn't wipe a call off every iPad.
@@ -895,8 +1152,8 @@ function hydWithin(pos, maxMi) {
 function hydNearest(pos, n) { return hydWithin(pos, 1).slice(0, n); }
 function hydPopup(h) {
   const t = HYD_TYPE[h.t] || HYD_TYPE.H;
-  const ref = mode === 'call' ? callById(followCallId) : (hasPos(data[BC]) ? data[BC] : null);
-  const refName = mode === 'call' ? 'the call' : 'BAT 12';
+  const ref = workingCall() ? callById(followCallId) : (hasPos(data[BC]) ? data[BC] : null);
+  const refName = workingCall() ? 'the call' : 'BAT 12';
   const parts = h.label
     ? [`<div class="hp"><div class="ty">${esc(t.name)}</div>`, `<b>${esc(h.label)}</b>`]
     : [`<div class="hp"><b>${esc(t.name)}</b>`];
