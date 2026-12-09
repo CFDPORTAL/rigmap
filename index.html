@@ -301,7 +301,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v12';
+const APP_VERSION = 'v13';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -813,6 +813,9 @@ function renderCall() {
   // Closest unit from dispatch's list only. A nearer rig that wasn't dispatched may be
   // out of service or its crew may be on another rig, so it isn't counted.
   const lines = [];
+  // Hwy 41 / E Frontage Rd calls: the Worker may have moved CAD's pin to the County parcel.
+  if (c.pinFix) lines.push(`<span class="ov">📍 Pin set from County parcel ${esc(c.pinFix.src || '')}${c.pinFix.ft ? ` · CAD pin was ${c.pinFix.ft >= 1000 ? (c.pinFix.ft / 5280).toFixed(1) + ' mi' : c.pinFix.ft + ' ft'} off` : ' · CAD sent no pin'}</span>`);
+  else if (c.aka) lines.push(`<span class="ov">${esc(c.aka)}</span>`);
   if (hasPos(c)) {
     const disp = dispatchedSet(c);
     const nd = disp.size ? closestTo(c, null, disp) : null;
