@@ -229,12 +229,34 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 #ver{color:var(--soft);font-size:12px;margin-top:14px}
 
 @media (max-width:700px){
-  #callBar{left:calc(var(--l) + 12px);right:calc(var(--r) + 12px);width:auto}
+  #callBar{left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);width:auto;padding:10px 12px;top:calc(var(--top) + 62px)}
+  body.navigating #callBar{display:none}
   #newCall .w{max-width:160px}
   #brand{display:none}
-  .tbtn{min-width:48px;padding:0 10px}
+  #top{gap:6px;padding:calc(var(--top) + 6px) calc(var(--r) + 8px) 6px calc(var(--l) + 8px);overflow-x:auto;scrollbar-width:none}
+  #top::-webkit-scrollbar{display:none}
+  #status{padding:6px 8px}
+  #statusTxt{display:none}
+  .tbtn{min-height:42px;min-width:42px;padding:0 9px;flex:none}
   .tbtn .lbl{display:none}
-  #card{top:calc(var(--top) + 110px)}
+  #btnWake{display:none}
+  #btnAvail .num{margin-left:0}
+  #layerTxt{font-size:12px}
+  #card{top:calc(var(--top) + 62px);left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);width:auto;padding:10px 12px}
+  #card .dist{font-size:24px}
+  #navBar{top:calc(var(--top) + 62px);left:8px;right:8px}
+  #navBar .turn{padding:8px 10px 6px}
+  #navBar .ico{width:44px;height:44px}
+  #navBar .t{font-size:15px}
+  #navBar .stats{flex-wrap:wrap}
+  #navBar .stats .s{flex-basis:100%;margin-bottom:4px}
+  #navBar .stats button{flex:1;height:36px}
+  #avail{top:calc(var(--top) + 62px);left:8px;right:8px;width:auto;max-height:calc(100% - var(--top) - 150px)}
+  #units{gap:6px;padding:8px calc(var(--r) + 8px) calc(var(--bot) + 8px) calc(var(--l) + 8px)}
+  .ub{min-width:74px;height:54px;padding:0 8px;border-radius:10px}
+  .ub .n{font-size:14.5px}
+  .ub .s{font-size:11px}
+  #newCall{top:calc(var(--top) + 62px)}
 }
 </style>
 </head>
@@ -316,6 +338,9 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
       <div><label for="sStale">Gray out after</label>
         <select id="sStale"><option value="60">1 min no GPS</option><option value="120">2 min no GPS</option><option value="300">5 min no GPS</option></select></div>
     </div>
+    <label for="sMe">This device is</label>
+    <select id="sMe"></select>
+    <div id="sMeHint" style="color:var(--soft);font-size:12.5px;margin:4px 0 10px"></div>
     <label for="sNav">Navigate with</label>
     <select id="sNav"><option value="inapp">In this map (rigs stay on screen)</option><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
     <div class="chk"><input type="checkbox" id="sWake"><span>Keep the screen awake while the map is open (sun icon turns green when it's holding)</span></div>
@@ -333,8 +358,8 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v14';
-const BC = 'BAT12';
+const APP_VERSION = 'v15';
+let BC = 'BAT12';   // this device: BAT12 by default, any rig, or ME (a person's phone). Set in Settings.
 
 // Station locations, confirmed on the April response map.
 const STATIONS = [
@@ -363,6 +388,7 @@ const TYPE = {
   quint:  { bg: '#ff6d00', fg: '#fff' },
   med:    { bg: '#1e88e5', fg: '#fff' },
   util:   { bg: '#7cb342', fg: '#111' },
+  me:     { bg: '#ffffff', fg: '#0b2a4a' },
 };
 const unitById = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
@@ -381,6 +407,29 @@ function saveSettings() {
   try { localStorage.setItem('cfdRigMap', JSON.stringify(settings)); } catch (e) { memStore = { ...settings }; }
 }
 loadSettings(); migrateSettings();
+
+/* ---------------- This device is ----------------
+   A rig: the map centers on that rig and routes from its Pepwave position.
+   A person (Chief, BCs responding from home): this phone's own GPS becomes ME on the map,
+   used for centering, distances and routing. It stays on this device; it isn't sent anywhere. */
+const PEOPLE = [
+  { id: 'chief',  label: 'CHIEF',     kind: 'Chief · this phone' },
+  { id: 'roden',  label: 'BC RODEN',  kind: 'BC Roden · this phone' },
+  { id: 'pritzl', label: 'BC PRITZL', kind: 'BC Pritzl · this phone' },
+  { id: 'ramlow', label: 'BC RAMLOW', kind: 'BC Ramlow · this phone' },
+];
+const meChoice = settings.me || 'BAT12';
+const mePerson = PEOPLE.find(p => p.id === meChoice);
+if (mePerson) {
+  const u = { id: 'ME', label: mePerson.label, type: 'me', kind: mePerson.kind, phone: true };
+  UNITS.unshift(u); unitById.ME = u; BC = 'ME';
+} else if (unitById[meChoice]) {
+  BC = meChoice;
+  UNITS.unshift(...UNITS.splice(UNITS.findIndex(u => u.id === BC), 1));
+}
+const ME_LABEL = unitById[BC].label;
+let phoneGpsErr = '';
+const ME_WORD = BC === 'BAT12' ? 'command' : BC === 'ME' ? 'you' : 'this rig';
 
 /* ---------------- map ---------------- */
 const map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, inertia: true })
@@ -466,6 +515,7 @@ function hasPos(d) { return d && typeof d.lat === 'number' && typeof d.lon === '
 function isDim(id) {
   const d = data[id];
   if (!hasPos(d)) return true;
+  if (id === 'ME') return Date.now() - (d.receivedAt || 0) > 10 * 60e3;   // phones only report when they move
   if (d.online === false) return true;
   const a = ageOf(d);
   return a !== null && a > settings.staleSec;
@@ -611,6 +661,22 @@ function setTapMode(m) {
 }
 document.getElementById('cPair').onclick = () => setTapMode('pair');
 document.getElementById('cFollow').onclick = () => setTapMode('follow');
+document.querySelector('#btnBC .lbl').textContent = ME_LABEL;
+document.getElementById('btnBC').title = 'Follow ' + ME_LABEL;
+document.getElementById('cPair').textContent = ME_LABEL + ' + rig';
+if (BC === 'ME') {
+  if (!('geolocation' in navigator)) phoneGpsErr = 'This browser has no location';
+  else navigator.geolocation.watchPosition(p => {
+    const c = p.coords;
+    data.ME = { unit: 'ME', lat: c.latitude, lon: c.longitude, online: true, ageSec: 0, receivedAt: Date.now(),
+      speed: typeof c.speed === 'number' && c.speed >= 0 ? c.speed * 2.23694 : 0, speedUnit: 'mph',
+      heading: typeof c.heading === 'number' && c.heading >= 0 ? c.heading : null, acc: c.accuracy };
+    phoneGpsErr = '';
+    syncMarkers(); drawLine(); renderStrip(); renderCard();
+    if (mode === 'bc' && !moving) camera(false);
+  }, err => { phoneGpsErr = err.code === 1 ? 'Location blocked: allow it for this site' : 'Phone location: ' + err.message; renderStrip(); },
+  { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+}
 document.getElementById('btnBC').onclick = () => { selected = null; followCallId = null; mode = 'bc'; syncMarkers(); drawLine(); renderStrip(); renderCard(); renderCall(); camera(true); };
 document.getElementById('btnAll').onclick = () => { mode = 'all'; camera(true); };
 document.getElementById('btnLayer').onclick = () => setLayer(LAYER_ORDER[(LAYER_ORDER.indexOf(activeLayer) + 1) % LAYER_ORDER.length]);
@@ -739,10 +805,10 @@ function renderStrip() {
     b.classList.toggle('dim', isDim(u.id));
     b.classList.toggle('near', !!near && near.id === u.id);
     let s;
-    if (!hasPos(d)) s = 'no GPS';
-    else if (u.id === ref) s = d.online === false ? 'offline' : (u.id === BC ? 'command' : 'following');
+    if (!hasPos(d)) s = u.id === 'ME' ? (phoneGpsErr ? 'location off' : 'finding you…') : 'no GPS';
+    else if (u.id === ref) s = d.online === false ? 'offline' : (u.id === BC ? ME_WORD : 'following');
     else if (d.online === false) s = 'offline';
-    else if (!hasPos(r)) s = ref === BC ? 'BC no GPS' : '—';
+    else if (!hasPos(r)) s = ref === BC ? (BC === 'ME' ? (phoneGpsErr ? 'no location' : 'finding you…') : ME_LABEL + ' no GPS') : '—';
     else s = fmtDist(miles(r, d));
     const e = fc && disp.has(u.id) ? etaFor(u.id, fc) : null;
     if (e && hasPos(d) && d.online !== false) s = e.onScene ? 'on scene' : `${fmtMin(e.sec)} · ${fmtDist(miles(r, d))}`;
@@ -760,8 +826,8 @@ function renderCard() {
   document.getElementById('cKind').textContent = u.kind;
   const distEl = document.getElementById('cDist');
   if (!hasPos(d)) distEl.innerHTML = 'No GPS<small>No position reported for this unit</small>';
-  else if (!hasPos(bc)) distEl.innerHTML = '—<small>Battalion 12 has no GPS fix</small>';
-  else distEl.innerHTML = `${fmtDist(miles(bc, d))}<small>from Battalion 12 · straight line</small>`;
+  else if (!hasPos(bc)) distEl.innerHTML = `—<small>${esc(ME_LABEL)} has no GPS fix</small>`;
+  else distEl.innerHTML = `${fmtDist(miles(bc, d))}<small>from ${esc(ME_LABEL)} · straight line</small>`;
   const lines = [];
   if (hasPos(d)) {
     const a = ageOf(d), stale = isDim(selected);
@@ -1093,7 +1159,7 @@ async function startNav(c) {
 async function navRoute(first) {
   if (!nav || nav.busy) return;
   const bc = data[BC];
-  if (!hasPos(bc)) { navMsg('No GPS from BAT 12 yet. Waiting…'); return; }
+  if (!hasPos(bc)) { navMsg(BC === 'ME' ? 'No location from this phone yet. Allow location for this site.' : `No GPS from ${ME_LABEL} yet. Waiting…`); return; }
   if (!settings.url || !settings.pin) { navMsg('In-app navigation needs the Worker URL and PIN (Settings).'); return; }
   nav.busy = true;
   try {
@@ -1176,6 +1242,7 @@ function nextManeuver() {
 }
 function renderNav() {
   const bar = document.getElementById('navBar');
+  document.body.classList.toggle('navigating', !!nav);
   if (!nav) { bar.classList.remove('show', 'arrived'); return; }
   bar.classList.add('show');
   bar.classList.toggle('arrived', !!nav.arrivedAt);
@@ -1278,7 +1345,7 @@ function hydNearest(pos, n) { return hydWithin(pos, 1).slice(0, n); }
 function hydPopup(h) {
   const t = HYD_TYPE[h.t] || HYD_TYPE.H;
   const ref = workingCall() ? callById(followCallId) : (hasPos(data[BC]) ? data[BC] : null);
-  const refName = workingCall() ? 'the call' : 'BAT 12';
+  const refName = workingCall() ? 'the call' : ME_LABEL;
   const parts = h.label
     ? [`<div class="hp"><div class="ty">${esc(t.name)}</div>`, `<b>${esc(h.label)}</b>`]
     : [`<div class="hp"><b>${esc(t.name)}</b>`];
@@ -1490,6 +1557,13 @@ function openSettings() {
   $('sUrl').value = settings.url; $('sPin').value = settings.pin;
   $('sInt').value = String(settings.interval); $('sStale').value = String(settings.staleSec);
   $('sWake').checked = !!settings.wake; $('sDemo').checked = !!settings.demo; $('sNav').value = settings.navApp || 'apple';
+  $('sMe').innerHTML = `<optgroup label="Rigs">${UNITS.filter(u => u.id !== 'ME').map(u => `<option value="${u.id}">${esc(u.kind)}</option>`).join('')}</optgroup>` +
+    `<optgroup label="People (uses this phone's location)">${PEOPLE.map(p => `<option value="${p.id}">${esc(p.kind.split(' · ')[0])}</option>`).join('')}</optgroup>`;
+  $('sMe').value = settings.me || 'BAT12';
+  const hint = () => { $('sMeHint').textContent = PEOPLE.some(p => p.id === $('sMe').value)
+    ? 'The map centers on this phone and routes from where you are. Your location stays on this phone; it is not sent to anyone.'
+    : 'The map centers on this rig and routes from its Pepwave GPS.'; };
+  $('sMe').onchange = hint; hint();
   $('testOut').style.display = 'none';
   $('ver').textContent = 'CFD Rig Map ' + APP_VERSION;
   $('settings').classList.add('show');
@@ -1498,7 +1572,7 @@ function readForm() {
   return {
     url: $('sUrl').value.trim(), pin: $('sPin').value.trim(),
     interval: +$('sInt').value, staleSec: +$('sStale').value,
-    wake: $('sWake').checked, demo: $('sDemo').checked, navApp: $('sNav').value,
+    wake: $('sWake').checked, demo: $('sDemo').checked, navApp: $('sNav').value, me: $('sMe').value,
   };
 }
 function out(t) { const o = $('testOut'); o.style.display = 'block'; o.textContent = t; }
@@ -1509,7 +1583,9 @@ $('settings').addEventListener('click', e => { if (e.target.id === 'settings') $
 $('sSave').onclick = () => {
   const f = readForm();
   const switchedMode = f.demo !== settings.demo;
+  const switchedMe = (f.me || 'BAT12') !== (settings.me || 'BAT12');
   Object.assign(settings, f); saveSettings();
+  if (switchedMe) { location.reload(); return; }   // the whole map is built around this device
   document.body.classList.toggle('demo', settings.demo);
   if (switchedMode) { Object.keys(data).forEach(k => delete data[k]); firstFix = true; selected = null; mode = 'bc'; demo.started = 0; }
   if (settings.wake) wake(); else unwake();
