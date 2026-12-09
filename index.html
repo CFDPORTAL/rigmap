@@ -358,7 +358,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 let BC = 'BAT12';   // this device: BAT12 by default, any rig, or ME (a person's phone). Set in Settings.
 
 // Station locations, confirmed on the April response map.
@@ -756,7 +756,7 @@ let board = null, availOpen = false;
 const AGENCY = [['CA', 'Caledonia'], ['SS', 'South Shore'], ['RA', 'Racine']];
 const CAD_TO_MAP = { UT12: 'U12' };
 const CC_WORD = { IN: 'in qtrs', MA: 'avail', RE: 'returning', DI: 'dispatched', EN: 'en route', OS: 'on scene', EH: 'to hosp', AH: 'at hosp', CL: 'chg loc', UD: 'down' };
-const BOARD_STALE_MS = 7 * 60e3;
+const BOARD_STALE_MS = 5 * 60e3;
 const boardStale = () => !board || !board.seenAt || Date.now() - board.seenAt > BOARD_STALE_MS;
 function boardFor(mapId) {
   if (!board) return null;
