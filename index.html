@@ -128,6 +128,31 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 .inc .dot{width:14px;height:14px;border-radius:50%;background:#ff3b30;border:3px solid #fff;margin-top:-4px;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:incp 1.6s infinite}
 @keyframes incp{0%{box-shadow:0 0 0 0 rgba(255,59,48,.7)}100%{box-shadow:0 0 0 18px rgba(255,59,48,0)}}
 
+/* ---- CAD availability ---- */
+.ub .cc{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.3px;padding:0 4px;border-radius:4px;line-height:1.45;margin-right:4px;vertical-align:1px}
+.cc.avail{background:#1d4d2b;color:#8ef0a8}.cc.busy{background:#5a4a10;color:#ffd54a}.cc.out{background:#333a42;color:#9aa5b1}.cc.other{background:#223041;color:#c6d0da}
+#btnAvail .num{display:inline-block;min-width:20px;padding:0 5px;border-radius:9px;background:#1d4d2b;color:#8ef0a8;font-weight:900;margin-left:4px}
+#btnAvail.stale .num{background:#5a4a10;color:#ffd54a}
+#avail{position:fixed;z-index:1003;right:calc(var(--r) + 12px);top:calc(var(--top) + 72px);width:min(760px,calc(100% - 24px));max-height:calc(100% - var(--top) - 180px);
+  overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#avail.show{display:block}
+#avail .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#avail .hd b{font-size:17px;letter-spacing:.4px}
+#avail .hd .when{color:var(--soft);font-size:12.5px;flex:1}
+#avail .hd .when.bad{color:#ffd54a;font-weight:800}
+#avail .hd button{width:40px;height:40px;border-radius:10px;background:#16202b;font-size:18px}
+#avail .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:700px){#avail .cols{grid-template-columns:1fr}}
+#avail .ag{background:#0f151c;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+#avail .ag h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between}
+#avail .ag h4 span{color:#8ef0a8}
+#avail .grp{font-size:10.5px;font-weight:800;letter-spacing:.8px;color:var(--soft);margin:8px 0 4px}
+#avail .chips{display:flex;flex-wrap:wrap;gap:5px}
+#avail .chip{display:inline-flex;align-items:baseline;gap:5px;padding:4px 7px;border-radius:7px;font-weight:800;font-size:14px}
+#avail .chip small{font-size:10.5px;font-weight:700;opacity:.85}
+#avail .chip.avail{background:#1d4d2b;color:#d8ffe2}.chip.busy{background:#4a3d0c;color:#ffe9a8}.chip.out{background:#2a3038;color:#8b96a2}.chip.other{background:#223041;color:#c6d0da}
+#avail .none{color:var(--soft);font-size:12.5px}
+
 /* ---- selected-unit card ---- */
 #card{position:fixed;z-index:999;left:calc(var(--l) + 12px);top:calc(var(--top) + 118px);width:300px;max-width:calc(100% - 24px);
   background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:none;
@@ -229,6 +254,8 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
   <button class="tbtn on" id="btnHyd" title="Hydrants (street-level zoom). Hydrants near a call always show.">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 21h8M9 21V10h6v11M7 10h10M10 10V7a2 2 0 0 1 4 0v3M6 13h3M15 13h3"/></svg>
     <span class="lbl">HYD</span></button>
+  <button class="tbtn" id="btnAvail" title="Who's available (from CAD)" style="display:none">
+    <span class="lbl">AVAIL</span><span class="num" id="availNum">–</span></button>
   <button class="tbtn" id="btnLayer" title="Change map style"><span id="layerTxt">DARK</span></button>
   <button class="tbtn" id="btnWake" title="Screen awake">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
@@ -251,6 +278,11 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
   <div class="hyd" id="callHyd"></div>
   <div class="warn" id="callWarn"></div>
   <div class="row2"><button class="go" id="callFollow">Follow call</button><button class="nav2" id="callNavBtn">➤ Navigate</button><button id="callClear">✕ Clear</button></div>
+</div>
+
+<div id="avail">
+  <div class="hd"><b>AVAILABILITY</b><span class="when" id="availWhen"></span><button id="availX">✕</button></div>
+  <div class="cols" id="availCols"></div>
 </div>
 
 <div id="navBar">
@@ -301,7 +333,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v14';
 const BC = 'BAT12';
 
 // Station locations, confirmed on the April response map.
@@ -651,6 +683,47 @@ function arrivalOrder(c) {
   disp.forEach(id => { const e = etaFor(id, c); if (e) rows.push({ id, ...e }); });
   return rows.sort((a, b) => (b.onScene ? 1 : 0) - (a.onScene ? 1 : 0) || a.sec - b.sec);
 }
+/* ---------------- availability from the CAD Client screen ----------------
+   The office PC reads CAD Client's unit window and the Worker sends the result with every update.
+   Available = IN, MA, RE, or "OTR/A" in the location (even after CL). */
+let board = null, availOpen = false;
+const AGENCY = [['CA', 'Caledonia'], ['SS', 'South Shore'], ['RA', 'Racine']];
+const CAD_TO_MAP = { UT12: 'U12' };
+const CC_WORD = { IN: 'in qtrs', MA: 'avail', RE: 'returning', DI: 'dispatched', EN: 'en route', OS: 'on scene', EH: 'to hosp', AH: 'at hosp', CL: 'chg loc', UD: 'down' };
+const BOARD_STALE_MS = 7 * 60e3;
+const boardStale = () => !board || !board.seenAt || Date.now() - board.seenAt > BOARD_STALE_MS;
+function boardFor(mapId) {
+  if (!board) return null;
+  return (board.units || []).find(x => x.j === 'CA' && (CAD_TO_MAP[x.u] || x.u) === mapId) || null;
+}
+function hhmm(t) { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function renderAvail() {
+  const btn = document.getElementById('btnAvail');
+  btn.style.display = board ? '' : 'none';
+  if (!board) { document.getElementById('avail').classList.remove('show'); return; }
+  const stale = boardStale();
+  const ours = (board.units || []).filter(x => x.j === 'CA' && x.cls === 'avail').length;
+  document.getElementById('availNum').textContent = ours;
+  btn.classList.toggle('stale', stale);
+  btn.classList.toggle('on', availOpen);
+  const when = document.getElementById('availWhen');
+  when.textContent = stale ? `Feed stopped at ${hhmm(board.seenAt)}: may be out of date` : `From CAD · last change ${hhmm(board.changedAt || board.seenAt)}`;
+  when.classList.toggle('bad', stale);
+  const chip = x => `<span class="chip ${x.cls}">${esc(x.u)}<small>${esc(x.otra ? 'OTR/A' : (CC_WORD[x.cc] || x.cc))}${x.cls === 'busy' && x.cfs ? ' · ' + esc(x.cfs) : ''}</small></span>`;
+  document.getElementById('availCols').innerHTML = AGENCY.map(([j, name]) => {
+    const us = (board.units || []).filter(x => x.j === j);
+    const g = c => us.filter(x => x.cls === c);
+    const av = g('avail'), busy = [...g('busy'), ...g('other')], out = g('out');
+    return `<div class="ag"><h4>${name}<span>${av.length} avail</span></h4>
+      <div class="grp">AVAILABLE</div><div class="chips">${av.map(chip).join('') || '<span class="none">None</span>'}</div>
+      ${busy.length ? `<div class="grp">COMMITTED</div><div class="chips">${busy.map(chip).join('')}</div>` : ''}
+      ${out.length ? `<div class="grp">DOWN</div><div class="chips">${out.map(chip).join('')}</div>` : ''}</div>`;
+  }).join('');
+  document.getElementById('avail').classList.toggle('show', availOpen);
+}
+document.getElementById('btnAvail').onclick = () => { availOpen = !availOpen; renderAvail(); };
+document.getElementById('availX').onclick = () => { availOpen = false; renderAvail(); };
+
 function renderStrip() {
   const ri = refInfo(), ref = ri.id, r = ri.pos;
   const fc = workingCall() ? callById(followCallId) : null;
@@ -673,7 +746,9 @@ function renderStrip() {
     else s = fmtDist(miles(r, d));
     const e = fc && disp.has(u.id) ? etaFor(u.id, fc) : null;
     if (e && hasPos(d) && d.online !== false) s = e.onScene ? 'on scene' : `${fmtMin(e.sec)} · ${fmtDist(miles(r, d))}`;
-    b.querySelector('.s').textContent = s;
+    const st = boardFor(u.id);
+    const badge = st && !boardStale() ? `<span class="cc ${st.cls}" title="${esc(CC_WORD[st.cc] || st.cc)}">${esc(st.otra ? 'OTR/A' : st.cc)}</span>` : '';
+    b.querySelector('.s').innerHTML = badge + esc(s);
   });
 }
 function renderCard() {
@@ -738,6 +813,7 @@ async function fetchJSON(path) {
 function apply(res) {
   const now = Date.now();
   upstreamStale = !!res.stale;
+  if ('board' in res) { board = res.board; renderAvail(); }
   if (Array.isArray(res.calls)) {
     calls = res.calls.filter(c => !clearedCalls.has(c.id))
       .map(c => ({ ...c, receivedAt: now }))
@@ -1313,7 +1389,18 @@ function demoStep() {
   if (allIn && !demo.arrivedAt) demo.arrivedAt = Date.now();
   if (demo.arrivedAt && Date.now() - demo.arrivedAt > 45000) demoInit();
   const elapsed = (Date.now() - demo.started) / 1000;
+  const B = (j, u, cc, cls, cfs = '', otra = false) => ({ j, u, cc, cls, cfs, otra });
+  const demoBoard = { seenAt: Date.now() - 8000, changedAt: demo.started, units: [
+    B('CA', 'BAT12', 'EN', 'busy', 'FIRE'), B('CA', 'E11', 'EN', 'busy', 'FIRE'), B('CA', 'E12', 'IN', 'avail'), B('CA', 'E32', 'EN', 'busy', 'FIRE'),
+    B('CA', 'MED11', 'CL', 'avail', '', true), B('CA', 'MED12', 'MA', 'avail'), B('CA', 'MED20', 'EN', 'busy', 'FIRE'), B('CA', 'MED22', elapsed > 40 ? 'DI' : 'IN', elapsed > 40 ? 'busy' : 'avail', elapsed > 40 ? 'FALL' : ''),
+    B('CA', 'MED32', 'UD', 'out', 'UNM'), B('CA', 'Q10', 'EN', 'busy', 'FIRE'), B('CA', 'UT12', 'UD', 'out', 'UNM'),
+    B('SS', 'BAT8', 'MA', 'avail'), B('SS', 'E10', 'MA', 'avail'), B('SS', 'E8', 'MA', 'avail'), B('SS', 'E9SS', 'IN', 'avail'), B('SS', 'MED10', 'MA', 'avail'),
+    B('SS', 'MED28', 'MA', 'avail'), B('SS', 'MED29', 'MA', 'avail'), B('SS', 'MED7', 'EH', 'busy', 'ALS'), B('SS', 'BT10', 'UD', 'out', 'UNM'),
+    B('RA', 'BAT1', 'IN', 'avail'), B('RA', 'E5', 'IN', 'avail'), B('RA', 'MED4', 'IN', 'avail'), B('RA', 'MED6', 'RE', 'avail', 'ALS'), B('RA', 'Q3', 'IN', 'avail'),
+    B('RA', 'ST1', 'MA', 'avail'), B('RA', 'T1', 'MA', 'avail'), B('RA', 'E1', 'UD', 'out', 'UNM'), B('RA', 'E2', 'UD', 'out', 'UNM'), B('RA', 'E6', 'UD', 'out'),
+    B('RA', 'MED3', 'UD', 'out', 'TRN'), B('RA', 'Q4', 'UD', 'out', 'TRN')] };
   return {
+    board: demoBoard,
     units: Object.entries(demo.u).map(([k, v]) => ({
       unit: k, lat: v.lat, lon: v.lon, online: true, speed: v.speed,
       ageSec: v.stale ? 420 + elapsed : 2 + Math.round(Math.random() * 6),

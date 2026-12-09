@@ -3,7 +3,7 @@
 // still show with a weak signal. Live positions, calls and map tiles always come
 // from the network. Only touches caches named cfd-rigmap-*, so other apps hosted
 // on the same site keep their offline caches.
-const VERSION = 'cfd-rigmap-v13';
+const VERSION = 'cfd-rigmap-v14';
 const SHELL = [
   './',
   './index.html',
