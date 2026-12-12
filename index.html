@@ -78,8 +78,10 @@ body.demo #callBar{top:calc(var(--top) + 112px)}
 #callBar .ch{display:flex;align-items:center;gap:8px}
 #callBar .tag{background:#ff3b30;color:#fff;font-weight:800;font-size:12px;letter-spacing:.8px;padding:3px 8px;border-radius:6px}
 #callBar .age{color:var(--soft);font-size:13px;margin-left:auto;white-space:nowrap}
-#callBar .nav{display:flex;gap:4px}
-#callBar .nav button{width:36px;height:32px;border-radius:8px;background:#16202b;font-weight:800}
+#callBar .nav{display:flex;gap:10px}
+#callBar .nav button{width:64px;height:48px;border-radius:10px;background:#22303f;border:1px solid #3d5063;color:#fff;font-size:30px;font-weight:800;line-height:1;padding:0 0 4px}
+#callBar .nav button:active{background:#33475c}
+@media (max-width:700px){#callBar .nav button{width:56px;height:44px;font-size:28px}}
 #callBar .what{font-size:20px;font-weight:800;margin:8px 0 2px;line-height:1.2}
 #callBar .where{font-size:15px;color:#dbe3ea;line-height:1.35}
 #callBar .units{font-size:13px;color:var(--soft);margin-top:4px}
@@ -358,7 +360,7 @@ body.demo #newCall{top:calc(var(--top) + 112px)}
 
 <script>
 'use strict';
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v17';
 let BC = 'BAT12';   // this device: BAT12 by default, any rig, or ME (a person's phone). Set in Settings.
 
 // Station locations, confirmed on the April response map.
